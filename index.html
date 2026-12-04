@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>weblab · live</title>
+<style>
+  :root{
+    --bg:#0b0f17; --panel:#121826; --line:#1f2a3c;
+    --ink:#e8eef7; --muted:#8aa0bd;
+    --a1:#6ea8fe; --a2:#38e0b0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 80% -10%, rgba(110,168,254,.18), transparent 60%),
+      radial-gradient(700px 500px at 0% 110%, rgba(56,224,176,.14), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Hebrew",sans-serif;
+    display:grid; place-items:center; min-height:100%;
+    padding:32px;
+  }
+  .card{
+    width:min(620px,100%);
+    background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)), var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:40px 36px;
+    box-shadow:0 30px 80px -40px rgba(0,0,0,.8);
+  }
+  .live{
+    display:inline-flex; align-items:center; gap:8px;
+    font-size:13px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--a2); font-weight:600;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--a2);
+    box-shadow:0 0 0 0 rgba(56,224,176,.6); animation:pulse 2s infinite}
+  @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(56,224,176,0)}100%{box-shadow:0 0 0 0 rgba(56,224,176,0)}}
+  h1{margin:16px 0 6px; font-size:40px; letter-spacing:-.02em;
+    background:linear-gradient(90deg,var(--a1),var(--a2)); -webkit-background-clip:text; background-clip:text; color:transparent}
+  p.sub{margin:0 0 28px; color:var(--muted); font-size:17px}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 24px}
+  .stat{background:#0e1521; border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+  .stat b{display:block; font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.04em}
+  .stat span{font-size:18px}
+  .foot{color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:18px}
+  .foot code{background:#0e1521;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--a1);direction:ltr;display:inline-block}
+</style>
+</head>
+<body>
+  <main class="card">
+    <span class="live"><span class="dot"></span> live</span>
+    <h1>weblab חי</h1>
+    <p class="sub">השרת הביתי הראשון שלי. לינוקס, Docker, ועמוד שאני מגיש בעצמי - מפינה בחדר.</p>
+    <div class="grid">
+      <div class="stat"><b>OS</b><span>Ubuntu 24.04 LTS</span></div>
+      <div class="stat"><b>CPU · RAM</b><span>6 cores · 16GB</span></div>
+      <div class="stat"><b>Served by</b><span>Coolify · git push</span></div>
+      <div class="stat"><b>Network</b><span>Cloudflare Tunnel · no open ports</span></div>
+    </div>
+    <p class="foot">כל <code>git push</code> נפרס אוטומטית דרך Coolify, ונחשף דרך Cloudflare Tunnel - בלי לפתוח שום פורט בראוטר. ✦ Dec 2026</p>
+  </main>
+</body>
+</html>
