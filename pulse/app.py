@@ -360,15 +360,21 @@ def probe_loop():
     ctx = ssl.create_default_context()
     while True:
         t0 = time.time()
+        server = ""
         try:
             req = urllib.request.Request(PROBE_URL, headers={"User-Agent": "weblab-pulse/1"})
             with urllib.request.urlopen(req, timeout=10, context=ctx) as r:
                 r.read(1)
                 code = r.status
+                server = r.headers.get("server", "")
         except Exception as e:
             code = getattr(e, "code", 0) or 0
+            server = (getattr(e, "headers", None) or {}).get("server", "") if hasattr(e, "headers") else ""
+        # Our tunnel always answers as "cloudflare". Anything else (e.g. Hostinger's
+        # "hcdn" parking page, seen 4.12) means the domain is not reaching this box.
         with lock:
-            state["probe"] = {"url": PROBE_URL, "status": code,
+            state["probe"] = {"url": PROBE_URL, "status": code, "server": server,
+                              "via_tunnel": server.lower() == "cloudflare",
                               "ms": round((time.time() - t0) * 1000), "ts": time.time()}
         time.sleep(PROBE_EVERY)
 

@@ -1,66 +1,242 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>weblab · live</title>
+<title>Ilan's lab - a website served from a box in my room</title>
+<meta name="description" content="Ilan Lenzner's home lab. This page is served live from a small Linux computer in his room, deployed with git push and published through a Cloudflare Tunnel.">
+<meta name="theme-color" content="#0b0b10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
 <style>
-  :root{
-    --bg:#0b0f17; --panel:#121826; --line:#1f2a3c;
-    --ink:#e8eef7; --muted:#8aa0bd;
-    --a1:#6ea8fe; --a2:#38e0b0;
-  }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%}
+  html,body{margin:0}
   body{
-    background:
-      radial-gradient(900px 500px at 80% -10%, rgba(110,168,254,.18), transparent 60%),
-      radial-gradient(700px 500px at 0% 110%, rgba(56,224,176,.14), transparent 55%),
-      var(--bg);
-    color:var(--ink);
-    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Hebrew",sans-serif;
-    display:grid; place-items:center; min-height:100%;
-    padding:32px;
+    background:var(--ds-canvas);
+    color:var(--ds-body);
+    font:400 17px/1.6 var(--ds-font-body);
+    -webkit-font-smoothing:antialiased;
   }
-  .card{
-    width:min(620px,100%);
-    background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)), var(--panel);
-    border:1px solid var(--line);
-    border-radius:20px;
-    padding:40px 36px;
-    box-shadow:0 30px 80px -40px rgba(0,0,0,.8);
+  a{color:var(--ds-ink); text-decoration-color:var(--ds-btn-edge); text-underline-offset:.22em; text-decoration-thickness:1px}
+  a:hover{color:var(--ds-accent); text-decoration-color:currentColor}
+  a:focus-visible{outline:2px solid var(--ds-accent); outline-offset:3px; border-radius:2px}
+  ::selection{background:var(--ds-btn-bg); color:var(--ds-ink)}
+  .wrap{max-width:1120px; margin:0 auto; padding:0 clamp(20px,5vw,48px)}
+  .num{font-family:var(--ds-font-code); font-feature-settings:"tnum" 1; color:var(--ds-accent); font-size:.92em; white-space:nowrap}
+
+  /* top line */
+  .top{display:flex; justify-content:space-between; align-items:center; padding:28px 0 0; font-size:15px; color:var(--ds-muted)}
+  .wordmark{font:italic 400 26px/1 var(--ds-font-display); color:var(--ds-ink); text-decoration:none}
+  .status{display:inline-flex; align-items:center; gap:9px}
+  .status i{width:8px; height:8px; border-radius:50%; background:var(--ds-muted-soft)}
+  .status.on i{background:var(--ds-success); box-shadow:0 0 0 4px color-mix(in srgb, var(--ds-success) 22%, transparent)}
+
+  /* hero */
+  .hero{padding:clamp(72px,12vh,140px) 0 0}
+  .who{margin:0 0 28px; color:var(--ds-muted); font-size:17px}
+  .who a{color:var(--ds-body-strong)}
+  h1{
+    margin:0; max-width:15.5ch;
+    font:400 clamp(52px,9.2vw,124px)/0.94 var(--ds-font-display);
+    letter-spacing:-.022em; color:var(--ds-ink);
+    text-wrap:balance;
   }
   .live{
-    display:inline-flex; align-items:center; gap:8px;
-    font-size:13px; letter-spacing:.14em; text-transform:uppercase;
-    color:var(--a2); font-weight:600;
+    margin:40px 0 0; max-width:34em;
+    font-size:clamp(19px,1.9vw,23px); line-height:1.55; color:var(--ds-body-strong);
+    min-height:3.1em;
   }
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--a2);
-    box-shadow:0 0 0 0 rgba(56,224,176,.6); animation:pulse 2s infinite}
-  @keyframes pulse{70%{box-shadow:0 0 0 12px rgba(56,224,176,0)}100%{box-shadow:0 0 0 0 rgba(56,224,176,0)}}
-  h1{margin:16px 0 6px; font-size:40px; letter-spacing:-.02em;
-    background:linear-gradient(90deg,var(--a1),var(--a2)); -webkit-background-clip:text; background-clip:text; color:transparent}
-  p.sub{margin:0 0 28px; color:var(--muted); font-size:17px}
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 24px}
-  .stat{background:#0e1521; border:1px solid var(--line); border-radius:12px; padding:14px 16px}
-  .stat b{display:block; font-size:12px; color:var(--muted); font-weight:600; letter-spacing:.04em}
-  .stat span{font-size:18px}
-  .foot{color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:18px}
-  .foot code{background:#0e1521;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--a1);direction:ltr;display:inline-block}
+  .live .muted{color:var(--ds-muted)}
+
+  /* the trace: the one loud thing */
+  .trace{position:relative; margin-top:clamp(48px,8vh,88px); height:clamp(150px,22vh,220px)}
+  .trace canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+  .trace-cap{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:14px 0 0; font-size:14px; color:var(--ds-muted); border-top:1px solid var(--ds-hairline)}
+
+  /* sections */
+  section{padding:clamp(88px,13vh,140px) 0 0}
+  h2{margin:0 0 18px; font:400 clamp(34px,4.4vw,52px)/1.05 var(--ds-font-display); color:var(--ds-ink); letter-spacing:-.01em}
+  .lede{margin:0 0 48px; max-width:36em; color:var(--ds-body)}
+
+  /* the path a request takes - a real sequence */
+  .path{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,1fr); position:relative}
+  .path::before{content:""; position:absolute; left:6px; right:6px; top:6px; height:1px; background:var(--ds-btn-edge); opacity:.55}
+  .path li{position:relative; padding:34px 18px 0 0}
+  .path li::before{content:""; position:absolute; left:0; top:0; width:13px; height:13px; border-radius:50%; background:var(--ds-canvas); border:1px solid var(--ds-btn-edge)}
+  .path li:last-child::before{background:var(--ds-accent); border-color:var(--ds-accent)}
+  .path b{display:block; font:400 26px/1.1 var(--ds-font-display); color:var(--ds-ink); margin-bottom:8px}
+  .path span{display:block; font-size:15px; line-height:1.5; color:var(--ds-muted)}
+  .deploy{margin:56px 0 0; max-width:36em; color:var(--ds-body)}
+
+  /* projects: rows, not cards */
+  .made{list-style:none; margin:0; padding:0; border-top:1px solid var(--ds-hairline)}
+  .made li{border-bottom:1px solid var(--ds-hairline)}
+  .made a{display:grid; grid-template-columns:240px 1fr 200px; gap:24px; align-items:baseline; padding:22px 0; text-decoration:none; color:inherit}
+  .made .n{font:400 30px/1.1 var(--ds-font-display); color:var(--ds-ink)}
+  .made .d{color:var(--ds-body)}
+  .made .u{font:400 14px/1 var(--ds-font-code); color:var(--ds-muted); text-align:end}
+  .made a:hover .n, .made a:focus-visible .n{color:var(--ds-accent)}
+  .made a:hover .u{color:var(--ds-accent)}
+
+  footer{padding:clamp(96px,14vh,150px) 0 56px}
+  .sign{font:400 clamp(30px,3.6vw,44px)/1.15 var(--ds-font-display); color:var(--ds-ink); max-width:20ch; margin:0 0 28px}
+  .links{display:flex; gap:28px; flex-wrap:wrap; font-size:17px}
+  .fine{margin-top:56px; font-size:14px; color:var(--ds-muted-soft)}
+
+  @media (max-width:860px){
+    .path{grid-template-columns:1fr; gap:26px}
+    .path::before{left:6px; right:auto; top:6px; bottom:6px; width:1px; height:auto}
+    .path li{padding:0 0 0 34px}
+    .made a{grid-template-columns:1fr; gap:6px}
+    .made .u{text-align:start}
+  }
 </style>
 </head>
 <body>
-  <main class="card">
-    <span class="live"><span class="dot"></span> live</span>
-    <h1>weblab חי</h1>
-    <p class="sub">השרת הביתי הראשון שלי. לינוקס, Docker, ועמוד שאני מגיש בעצמי - מפינה בחדר.</p>
-    <div class="grid">
-      <div class="stat"><b>OS</b><span>Ubuntu 24.04 LTS</span></div>
-      <div class="stat"><b>CPU · RAM</b><span>6 cores · 16GB</span></div>
-      <div class="stat"><b>Served by</b><span>Coolify · auto-deploy on push</span></div>
-      <div class="stat"><b>Network</b><span>Cloudflare Tunnel · no open ports</span></div>
+<div class="wrap">
+  <div class="top">
+    <a class="wordmark" href="/">ilanlab</a>
+    <span class="status" id="status"><i></i><span id="statusTxt">Checking the box</span></span>
+  </div>
+
+  <header class="hero">
+    <p class="who">I'm <a href="https://ilans.net">Ilan Lenzner</a>, a creative technologist. This is my lab.</p>
+    <h1>A website served from a small computer in my room.</h1>
+    <p class="live" id="live"><span class="muted">Asking the box how it's doing.</span></p>
+  </header>
+
+  <figure class="trace" aria-label="Live processor load of the server over the last three minutes" style="margin-left:0;margin-right:0">
+    <canvas id="trace"></canvas>
+  </figure>
+  <div class="trace-cap"><span>Processor load, last three minutes, sampled every two seconds.</span><span id="peak"></span></div>
+
+  <section aria-labelledby="h-path">
+    <h2 id="h-path">How this page reaches you</h2>
+    <p class="lede">No hosting company and no open ports on my router. Your request takes this path, and the box at the end is the one you're watching above.</p>
+    <ol class="path">
+      <li><b>Your browser</b><span>Asks for ilanlab.dev over HTTPS.</span></li>
+      <li><b>Cloudflare</b><span>Holds the certificate and the domain.</span></li>
+      <li><b>The tunnel</b><span>An outbound link the box keeps open, so nothing at home listens to the internet.</span></li>
+      <li><b>Coolify</b><span>My own little Vercel. It builds and runs each site as a container.</span></li>
+      <li><b>weblab</b><span id="boxDesc">A second-hand Lenovo mini PC running Ubuntu.</span></li>
+    </ol>
+    <p class="deploy">Publishing is a <code class="num">git push</code>. GitHub pings the box, Coolify rebuilds the page, and the new version is live about fifteen seconds later.</p>
+  </section>
+
+  <section aria-labelledby="h-made">
+    <h2 id="h-made">Other things I've made</h2>
+    <p class="lede">Small tools and experiments, most of them started for one person or one problem at home.</p>
+    <ul class="made">
+      <li><a href="https://lens-extension.online/"><span class="n">Lens</span><span class="d">A free reading and writing tool for people with dyslexia.</span><span class="u">lens-extension.online</span></a></li>
+      <li><a href="https://layouts.ilans.net/"><span class="n">Window Layouts</span><span class="d">Window snapping for the macOS menu bar.</span><span class="u">layouts.ilans.net</span></a></li>
+      <li><a href="https://optimizeglb.js.org/"><span class="n">OptimizeGLB</span><span class="d">Shrinks 3D models for the web, right in the browser.</span><span class="u">optimizeglb.js.org</span></a></li>
+      <li><a href="https://apartment.ilans.net/"><span class="n">Apartment 3D</span><span class="d">A floor plan photo turned into a 3D apartment you can walk through.</span><span class="u">apartment.ilans.net</span></a></li>
+      <li><a href="https://stickit.ilans.net/"><span class="n">Stickit</span><span class="d">Animated sticker packs, made on the phone.</span><span class="u">stickit.ilans.net</span></a></li>
+      <li><a href="https://tv.ilans.net/"><span class="n">TV test</span><span class="d">Full-screen colour patterns for checking a used TV before you buy it.</span><span class="u">tv.ilans.net</span></a></li>
+    </ul>
+  </section>
+
+  <footer>
+    <p class="sign">My client work and case studies live on ilans.net.</p>
+    <div class="links">
+      <a href="https://ilans.net">ilans.net</a>
+      <a href="https://github.com/ilan-stack">GitHub</a>
+      <a href="https://www.linkedin.com/in/ilan-lenzner-395ba64/">LinkedIn</a>
+      <a href="https://github.com/ilan-stack/ilanlab-site">Source of this page</a>
     </div>
-    <p class="foot">כל <code>git push</code> נפרס אוטומטית דרך Coolify, ונחשף דרך Cloudflare Tunnel - בלי לפתוח שום פורט בראוטר. ✦ Dec 2026</p>
-  </main>
+    <p class="fine">Built and hosted by me, December 2026.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const POLL = 2000;
+
+  const dur = s => {
+    const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60);
+    const p = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    if (d) return `${p(d,'day')} and ${p(h,'hour')}`;
+    if (h) return `${p(h,'hour')} and ${p(m,'minute')}`;
+    return p(Math.max(m,1),'minute');
+  };
+  const n = (v, unit='') => `<span class="num">${v}${unit}</span>`;
+
+  /* ---- the trace ---- */
+  const cv = $('trace'), g = cv.getContext('2d');
+  let pts = [], shift = 0, lastPush = 0;
+
+  function draw(){
+    const dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+    if (!W) return;
+    if (cv.width !== Math.round(W*dpr)) { cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
+    g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+    if (pts.length < 2) return;
+    const top = Math.max(10, Math.max(...pts) * 1.35);           // keep an idle box readable, never fake
+    const step = W / 89;                                           // 90 samples across
+    const y = v => H - 8 - (v/top) * (H - 24);
+    const x = i => W - (pts.length - 1 - i) * step + shift * step;   // new sample slides in from the right
+    // baseline + faint gridlines
+    g.strokeStyle = css('--ds-hairline'); g.lineWidth = 1;
+    for (const f of [0.5, 1]) { const yy = Math.round(y(top*f*0.74)) + .5; g.beginPath(); g.moveTo(0,yy); g.lineTo(W,yy); g.stroke(); }
+    // fill
+    const acc = css('--ds-accent');
+    const grad = g.createLinearGradient(0,0,0,H);
+    grad.addColorStop(0, acc + '40'); grad.addColorStop(1, acc + '00');
+    g.beginPath(); g.moveTo(x(0), H);
+    pts.forEach((v,i) => g.lineTo(x(i), y(v)));
+    g.lineTo(x(pts.length-1), H); g.closePath(); g.fillStyle = grad; g.fill();
+    // line
+    g.beginPath(); pts.forEach((v,i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)));
+    g.strokeStyle = acc; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
+    // head
+    const hx = x(pts.length-1), hy = y(pts.at(-1));
+    g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.fillStyle = acc + '33'; g.fill();
+    g.beginPath(); g.arc(hx, hy, 3.5, 0, 7); g.fillStyle = acc; g.fill();
+  }
+  function frame(t){
+    if (!reduce && lastPush) shift = Math.max(0, 1 - (t - lastPush) / POLL) ;
+    draw();
+    if (!reduce) requestAnimationFrame(frame);
+  }
+
+  /* ---- live copy ---- */
+  async function tick(){
+    let d;
+    try { const r = await fetch('/api/pulse', {cache:'no-store'}); d = await r.json(); } catch (e) { d = null; }
+    const st = $('status');
+    if (!d || !d.ok) {
+      st.className = 'status'; $('statusTxt').textContent = 'Live readings unavailable';
+      $('live').innerHTML = '<span class="muted">The page is up, but the box isn\'t sharing its readings right now.</span>';
+      return;
+    }
+    st.className = 'status on'; $('statusTxt').textContent = 'Live from the box';
+    const busy = d.cpu_pct < 1 ? 'almost idle' : `${n(Math.round(d.cpu_pct), '%')} busy`;
+    $('live').innerHTML =
+      `Right now it has been running for ${n(dur(d.uptime_s))}. ` +
+      `The processor is at ${n(Math.round(d.cpu_temp_c), '°C')} and ${busy}, ` +
+      `${n(d.containers_running)} containers are running, and ${n(Math.round(d.mem_pct), '%')} of its ${d.ram_gb} GB of memory is in use.`;
+    $('boxDesc').textContent = `A second-hand Lenovo mini PC: ${d.cpu}, ${d.ram_gb} GB, ${d.os}.`;
+    const series = (d.spark && d.spark.cpu || []).filter(v => v != null);
+    if (series.length) {
+      const changed = series.at(-1) !== pts.at(-1) || series.length !== pts.length;
+      pts = series.slice(-90);
+      if (changed) { lastPush = performance.now(); shift = reduce ? 0 : 1; }
+      $('peak').textContent = `Peak ${Math.round(Math.max(...pts))}%, now ${Math.round(pts.at(-1))}%`;
+    }
+    if (reduce) draw();
+  }
+
+  tick();
+  setInterval(() => { if (!document.hidden) tick(); }, POLL);
+  addEventListener('resize', draw);
+  if (!reduce) requestAnimationFrame(frame);
+})();
+</script>
 </body>
 </html>

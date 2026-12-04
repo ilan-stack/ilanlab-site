@@ -316,7 +316,7 @@ function render(d){
   if (p.status) {
     $('kSite').innerHTML = `${p.ms}<small>ms</small>`;
     $('kSiteSub').textContent = `round trip via Cloudflare · ${ago(p.ts)}`;
-    $('kSiteChip').innerHTML = p.status===200 ? chip('ok', 'Online · 200') : chip('bad', p.status ? 'HTTP '+p.status : 'Unreachable');
+    $('kSiteChip').innerHTML = p.status!==200 ? chip('bad', p.status ? 'HTTP '+p.status : 'Unreachable') : p.via_tunnel===false ? chip('bad', 'Not via tunnel: '+(p.server||'?')) : chip('ok', 'Online · 200');
   }
 
   // charts
