@@ -1,241 +1,373 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ilan's lab - a website served from a box in my room</title>
-<meta name="description" content="Ilan Lenzner's home lab. This page is served live from a small Linux computer in his room, deployed with git push and published through a Cloudflare Tunnel.">
-<meta name="theme-color" content="#0b0b10" media="(prefers-color-scheme: dark)">
-<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tokens.css">
-<style>
-  *{box-sizing:border-box}
-  html,body{margin:0}
-  body{
-    background:var(--ds-canvas);
-    color:var(--ds-body);
-    font:400 17px/1.6 var(--ds-font-body);
-    -webkit-font-smoothing:antialiased;
-  }
-  a{color:var(--ds-ink); text-decoration-color:var(--ds-btn-edge); text-underline-offset:.22em; text-decoration-thickness:1px}
-  a:hover{color:var(--ds-accent); text-decoration-color:currentColor}
-  a:focus-visible{outline:2px solid var(--ds-accent); outline-offset:3px; border-radius:2px}
-  ::selection{background:var(--ds-btn-bg); color:var(--ds-ink)}
-  .wrap{max-width:1120px; margin:0 auto; padding:0 clamp(20px,5vw,48px)}
-  .num{font-family:var(--ds-font-code); font-feature-settings:"tnum" 1; color:var(--ds-accent); font-size:.92em; white-space:nowrap}
-
-  /* top line */
-  .top{display:flex; justify-content:space-between; align-items:center; padding:28px 0 0; font-size:15px; color:var(--ds-muted)}
-  .wordmark{font:italic 400 26px/1 var(--ds-font-display); color:var(--ds-ink); text-decoration:none}
-  .status{display:inline-flex; align-items:center; gap:9px}
-  .status i{width:8px; height:8px; border-radius:50%; background:var(--ds-muted-soft)}
-  .status.on i{background:var(--ds-success); box-shadow:0 0 0 4px color-mix(in srgb, var(--ds-success) 22%, transparent)}
-
-  /* hero */
-  .hero{padding:clamp(72px,12vh,140px) 0 0}
-  .who{margin:0 0 28px; color:var(--ds-muted); font-size:17px}
-  .who a{color:var(--ds-body-strong)}
-  h1{
-    margin:0; max-width:15.5ch;
-    font:400 clamp(52px,9.2vw,124px)/0.94 var(--ds-font-display);
-    letter-spacing:-.022em; color:var(--ds-ink);
-    text-wrap:balance;
-  }
-  .live{
-    margin:40px 0 0; max-width:34em;
-    font-size:clamp(19px,1.9vw,23px); line-height:1.55; color:var(--ds-body-strong);
-    min-height:3.1em;
-  }
-  .live .muted{color:var(--ds-muted)}
-
-  /* the trace: the one loud thing */
-  .trace{position:relative; margin-top:clamp(48px,8vh,88px); height:clamp(150px,22vh,220px)}
-  .trace canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
-  .trace-cap{display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:14px 0 0; font-size:14px; color:var(--ds-muted); border-top:1px solid var(--ds-hairline)}
-
-  /* sections */
-  section{padding:clamp(88px,13vh,140px) 0 0}
-  h2{margin:0 0 18px; font:400 clamp(34px,4.4vw,52px)/1.05 var(--ds-font-display); color:var(--ds-ink); letter-spacing:-.01em}
-  .lede{margin:0 0 48px; max-width:36em; color:var(--ds-body)}
-
-  /* the path a request takes - a real sequence */
-  .path{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,1fr); position:relative}
-  .path::before{content:""; position:absolute; left:6px; right:6px; top:6px; height:1px; background:var(--ds-btn-edge); opacity:.55}
-  .path li{position:relative; padding:34px 18px 0 0}
-  .path li::before{content:""; position:absolute; left:0; top:0; width:13px; height:13px; border-radius:50%; background:var(--ds-canvas); border:1px solid var(--ds-btn-edge)}
-  .path li:last-child::before{background:var(--ds-accent); border-color:var(--ds-accent)}
-  .path b{display:block; font:400 26px/1.1 var(--ds-font-display); color:var(--ds-ink); margin-bottom:8px}
-  .path span{display:block; font-size:15px; line-height:1.5; color:var(--ds-muted)}
-  .deploy{margin:56px 0 0; max-width:36em; color:var(--ds-body)}
-
-  /* projects: rows, not cards */
-  .made{list-style:none; margin:0; padding:0; border-top:1px solid var(--ds-hairline)}
-  .made li{border-bottom:1px solid var(--ds-hairline)}
-  .made a{display:grid; grid-template-columns:240px 1fr 200px; gap:24px; align-items:baseline; padding:22px 0; text-decoration:none; color:inherit}
-  .made .n{font:400 30px/1.1 var(--ds-font-display); color:var(--ds-ink)}
-  .made .d{color:var(--ds-body)}
-  .made .u{font:400 14px/1 var(--ds-font-code); color:var(--ds-muted); text-align:end}
-  .made a:hover .n, .made a:focus-visible .n{color:var(--ds-accent)}
-  .made a:hover .u{color:var(--ds-accent)}
-
-  footer{padding:clamp(96px,14vh,150px) 0 56px}
-  .sign{font:400 clamp(30px,3.6vw,44px)/1.15 var(--ds-font-display); color:var(--ds-ink); max-width:20ch; margin:0 0 28px}
-  .links{display:flex; gap:28px; flex-wrap:wrap; font-size:17px}
-  .fine{margin-top:56px; font-size:14px; color:var(--ds-muted-soft)}
-
-  @media (max-width:860px){
-    .path{grid-template-columns:1fr; gap:26px}
-    .path::before{left:6px; right:auto; top:6px; bottom:6px; width:1px; height:auto}
-    .path li{padding:0 0 0 34px}
-    .made a{grid-template-columns:1fr; gap:6px}
-    .made .u{text-align:start}
-  }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b0b0d" id="themeColorMeta">
+    <script>(function(){try{var t=localStorage.getItem('theme');var light=t?(t==='light'):(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches);if(light){document.documentElement.setAttribute('data-theme','light');document.getElementById('themeColorMeta').setAttribute('content','#faf9f7');}}catch(e){}})();</script>
+    <title>Ilan Lenzner | Creative Technologist &amp; Design Engineer</title>
+    <meta name="description" content="Ilan Lenzner - Creative Technologist &amp; Design Engineer in Tel Aviv. I design and ship AI tools that creative teams use every day.">
+    <meta name="author" content="Ilan Lenzner">
+    <meta property="og:title" content="Ilan Lenzner | Creative Technologist &amp; Design Engineer">
+    <meta property="og:description" content="I design and ship AI tools that creative teams use every day. I think in systems, design in Figma, and ship in code.">
+    <meta property="og:image" content="https://ilans.net/images/og-card.png">
+    <meta property="og:url" content="https://ilanlab.dev/">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://ilanlab.dev/">
+    <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png?v=5">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=5">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Ilan Lenzner","url":"https://ilanlab.dev/","jobTitle":"Creative Technologist & Design Engineer","sameAs":["https://ilans.net/","https://github.com/ilan-stack","https://www.linkedin.com/in/ilan-lenzner-395ba64/"]}</script>
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/instrument-serif-400-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/jetbrains-mono-var.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/fonts/fonts.css?v=1">
+    <link rel="stylesheet" href="style.css?v=1">
+    <style>
+    .hero-now .lab-num{font-family:var(--font-mono,'JetBrains Mono',monospace);font-variant-numeric:tabular-nums}
+    .hero-now[hidden]{display:none}
+    </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <a class="wordmark" href="/">ilanlab</a>
-    <span class="status" id="status"><i></i><span id="statusTxt">Checking the box</span></span>
-  </div>
 
-  <header class="hero">
-    <p class="who">I'm <a href="https://ilans.net">Ilan Lenzner</a>, a creative technologist. This is my lab.</p>
-    <h1>A website served from a small computer in my room.</h1>
-    <p class="live" id="live"><span class="muted">Asking the box how it's doing.</span></p>
-  </header>
+<a class="skip" href="#work">Skip to work</a>
 
-  <figure class="trace" aria-label="Live processor load of the server over the last three minutes" style="margin-left:0;margin-right:0">
-    <canvas id="trace"></canvas>
-  </figure>
-  <div class="trace-cap"><span>Processor load, last three minutes, sampled every two seconds.</span><span id="peak"></span></div>
+<canvas id="dotfield" aria-hidden="true"></canvas>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
 
-  <section aria-labelledby="h-path">
-    <h2 id="h-path">How this page reaches you</h2>
-    <p class="lede">No hosting company and no open ports on my router. Your request takes this path, and the box at the end is the one you're watching above.</p>
-    <ol class="path">
-      <li><b>Your browser</b><span>Asks for ilanlab.dev over HTTPS.</span></li>
-      <li><b>Cloudflare</b><span>Holds the certificate and the domain.</span></li>
-      <li><b>The tunnel</b><span>An outbound link the box keeps open, so nothing at home listens to the internet.</span></li>
-      <li><b>Coolify</b><span>My own little Vercel. It builds and runs each site as a container.</span></li>
-      <li><b>weblab</b><span id="boxDesc">A second-hand Lenovo mini PC running Ubuntu.</span></li>
-    </ol>
-    <p class="deploy">Publishing is a <code class="num">git push</code>. GitHub pings the box, Coolify rebuilds the page, and the new version is live about fifteen seconds later.</p>
-  </section>
-
-  <section aria-labelledby="h-made">
-    <h2 id="h-made">Other things I've made</h2>
-    <p class="lede">Small tools and experiments, most of them started for one person or one problem at home.</p>
-    <ul class="made">
-      <li><a href="https://lens-extension.online/"><span class="n">Lens</span><span class="d">A free reading and writing tool for people with dyslexia.</span><span class="u">lens-extension.online</span></a></li>
-      <li><a href="https://layouts.ilans.net/"><span class="n">Window Layouts</span><span class="d">Window snapping for the macOS menu bar.</span><span class="u">layouts.ilans.net</span></a></li>
-      <li><a href="https://optimizeglb.js.org/"><span class="n">OptimizeGLB</span><span class="d">Shrinks 3D models for the web, right in the browser.</span><span class="u">optimizeglb.js.org</span></a></li>
-      <li><a href="https://apartment.ilans.net/"><span class="n">Apartment 3D</span><span class="d">A floor plan photo turned into a 3D apartment you can walk through.</span><span class="u">apartment.ilans.net</span></a></li>
-      <li><a href="https://stickit.ilans.net/"><span class="n">Stickit</span><span class="d">Animated sticker packs, made on the phone.</span><span class="u">stickit.ilans.net</span></a></li>
-      <li><a href="https://tv.ilans.net/"><span class="n">TV test</span><span class="d">Full-screen colour patterns for checking a used TV before you buy it.</span><span class="u">tv.ilans.net</span></a></li>
-    </ul>
-  </section>
-
-  <footer>
-    <p class="sign">My client work and case studies live on ilans.net.</p>
-    <div class="links">
-      <a href="https://ilans.net">ilans.net</a>
-      <a href="https://github.com/ilan-stack">GitHub</a>
-      <a href="https://www.linkedin.com/in/ilan-lenzner-395ba64/">LinkedIn</a>
-      <a href="https://github.com/ilan-stack/ilanlab-site">Source of this page</a>
+<nav id="nav">
+    <div class="container">
+        <a href="#" class="nav-logo">ILAN LENZNER<span>.</span></a>
+        <div class="nav-right">
+            <div class="nav-links" id="navLinks">
+                <a href="#work">Work</a>
+                <a href="#about">About</a>
+                <a href="#experience">Experience</a>
+                <a href="https://ilans.net/" target="_blank" rel="noopener">Full portfolio</a>
+            </div>
+            <a href="mailto:ilan@ilans.net?subject=Hello%20from%20ilanlab.dev" class="nav-cta">Contact</a>
+            <button class="theme-toggle" id="themeToggle" aria-label="Toggle light or dark theme" aria-pressed="false">
+                <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <button class="nav-burger" id="navBurger" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+        </div>
     </div>
-    <p class="fine">Built and hosted by me, December 2026.</p>
-  </footer>
+</nav>
+
+<header class="hero">
+    <div class="hero-bg"></div>
+    <div class="container">
+        <div class="hero-content">
+            <p class="hero-label">Creative Technologist <span class="dot">·</span> Design Engineer <span class="dot">·</span> <span class="loc">Tel Aviv</span></p>
+            <h1>I design AI systems that power <em>creative production</em><span class="accent-dot">.</span><span class="hero-wavy-wrap" aria-hidden="true"><svg width="92" height="34" viewBox="0 0 120 40" fill="none"><path id="heroWaveThick" d="M2 30 Q15 10, 30 25 Q45 40, 60 20 Q75 0, 90 20 Q105 40, 118 15" stroke="url(#heroWaveGradThick)" stroke-width="7" stroke-linecap="round" fill="none"/><path id="heroWaveThin" d="M2 30 Q15 10, 30 25 Q45 40, 60 20 Q75 0, 90 20 Q105 40, 118 15" stroke="url(#heroWaveGrad)" stroke-width="3" stroke-linecap="round" fill="none"/><g id="heroWavePen" opacity="0"><g transform="scale(2) translate(-7,-14.3) rotate(-30,8,8)"><path d="M12 3l1.2-1.2a1.5 1.5 0 012.1 2.1L7.5 11.7a3 3 0 01-1.3.8L4 13l.5-2.2a3 3 0 01.8-1.3L12 3z" stroke="url(#heroWaveGrad)" stroke-width="0.8" stroke-linecap="round" fill="none"/></g></g><defs><linearGradient id="heroWaveGrad" x1="0" y1="0" x2="120" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8a7bff"/><stop offset="50%" stop-color="#c4b9ff"/><stop offset="100%" stop-color="#8a7bff"/></linearGradient><linearGradient id="heroWaveGradThick" x1="0" y1="0" x2="120" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#8a7bff" stop-opacity="0"/><stop offset="50%" stop-color="#b9afff" stop-opacity="0.45"/><stop offset="100%" stop-color="#8a7bff" stop-opacity="0.85"/></linearGradient></defs></svg></span></h1>
+            <p class="hero-desc">Designer by training, engineer by habit. I build the AI tools creative teams use every day - <strong>100+ people</strong> open them each morning - and the systems underneath them, from autonomous ad pipelines down to the small server this page runs on.</p>
+            <div class="hero-links">
+                <a href="mailto:ilan@ilans.net?subject=Hello%20from%20ilanlab.dev" class="btn btn-primary">Email me</a>
+                <a href="https://ilans.net/" class="btn btn-outline" target="_blank" rel="noopener">Full portfolio</a>
+                <a href="https://ilans.net/cv/" class="btn btn-outline" target="_blank" rel="noopener">CV</a>
+                <span class="hero-minor">or find me on <a href="https://github.com/ilan-stack" target="_blank" rel="noopener">GitHub</a> / <a href="https://www.linkedin.com/in/ilan-lenzner-395ba64/" target="_blank" rel="noopener">LinkedIn</a></span>
+            </div>
+            <p class="hero-proof">100+ creatives use my tools daily <span class="dot">·</span> 45+ AI production tools shipped <span class="dot">·</span> Live on the App Store</p>
+            <p class="hero-now" id="labNow" hidden><span class="now-tag">Live</span>served from a mini PC on my desk, right now at <span class="lab-num" id="labCpu">-</span> CPU and <span class="lab-num" id="labTemp">-</span></p>
+        </div>
+    </div>
+    <a href="#work" class="scroll-hint">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+        <span>Selected work</span>
+    </a>
+</header>
+
+<main>
+
+<section id="work">
+    <div class="container">
+        <div class="reveal">
+            <p class="section-label"><span class="idx">01</span> Selected work</p>
+            <h2 class="section-title">Things I've built.</h2>
+        </div>
+
+                <article class="case reveal c-green" data-focus="lens">
+            <a href="https://lens-extension.online/" target="_blank" rel="noopener" class="case-media" aria-label="Lens - open live site">
+                <picture><source srcset="images/lens-preview.webp?v=4" type="image/webp"><img src="images/lens-preview.jpg?v=4" alt="Lens - a free reading and writing tool for people with dyslexia" class="has-video" loading="eager" decoding="async"></picture>
+                <video data-src="videos/lens-preview.mp4?v=4" muted loop playsinline preload="none" aria-hidden="true"></video>
+            </a>
+            <div class="case-body">
+                <p class="case-kicker">Reading & writing tool · non-profit · AI accessibility</p>
+                <h3 class="case-title"><a href="https://lens-extension.online/" target="_blank" rel="noopener">Lens</a></h3>
+                <p class="case-line">A free reading & writing tool I built - non-profit - for students and pupils with dyslexia. Read-aloud with word-by-word karaoke, one-tap simplify, dictation, voice editing, translation and photo-to-text. Shipped as a web app, a Chrome extension and an Android app, in four languages, on a free-tier AI stack so it stays free for everyone who needs it.</p>
+                <p class="case-stat"><span class="case-stat-num">4</span><span class="case-stat-label">languages · web, extension &amp; app · no sign-up</span></p>
+                <p class="case-meta">Web app · Chrome extension · Android · Gemini · Groq · Azure Speech · Live usage dashboard</p>
+                <div class="case-links">
+                    <a href="https://lens-extension.online/" target="_blank" rel="noopener" class="link-pill">Live site →</a>
+                    <a href="https://lens.ilans.net/" target="_blank" rel="noopener" class="link-plain">Case study →</a>
+                </div>
+            </div>
+        </article>
+        <article class="case flip reveal c-lime" data-focus="ai-studio">
+            <a href="https://studio.ilans.net/" target="_blank" rel="noopener" class="case-media" aria-label="AI Studio - read the experiment">
+                <picture><source srcset="images/studio-preview.webp" type="image/webp"><img src="images/studio-preview.jpg" alt="AI Studio - self-hosted web app orchestrating 25+ AI models on a $500 PC" loading="lazy" decoding="async"></picture>
+            </a>
+            <div class="case-body">
+                <p class="case-kicker">Self-hosted AI infrastructure · The Experiment <span class="badge">● EN / עב</span></p>
+                <h3 class="case-title"><a href="https://studio.ilans.net/" target="_blank" rel="noopener">The AI Studio Experiment</a></h3>
+                <p class="case-line">Can you build a complete AI production studio on a small budget? A $500 secondhand PC turned headless GPU server, orchestrating 25+ open models - image, video, instruction editing, relighting, 3D, music, speech and transcription - through one self-built web app, from any device. Self-healing infrastructure, zero cloud, zero subscriptions.</p>
+                <p class="case-stat"><span class="case-stat-num">25+</span><span class="case-stat-label">AI models on one $500 box · $0/month</span></p>
+                <p class="case-meta">Python · ComfyUI · Flux · SD 3.5 · LTX-Video · Hunyuan3D · Tailscale · 8GB VRAM discipline</p>
+                <div class="case-links">
+                    <a href="https://studio.ilans.net/" target="_blank" rel="noopener" class="link-pill">The Experiment →</a>
+                </div>
+            </div>
+        </article>
+        <article class="case reveal c-teal" data-focus="tapersafe">
+            <a href="https://apps.apple.com/gb/app/tapersafe/id6762042016" target="_blank" rel="noopener" class="case-media" aria-label="Downshift - view on the App Store">
+                <picture><source srcset="images/tapersafe-preview.webp" type="image/webp"><img src="images/tapersafe-preview.png" alt="Downshift iOS app screens" loading="lazy" decoding="async"></picture>
+            </a>
+            <div class="case-body">
+                <p class="case-kicker">iOS app · Digital health <span class="badge">● Live on App Store</span></p>
+                <h3 class="case-title"><a href="https://apps.apple.com/gb/app/tapersafe/id6762042016" target="_blank" rel="noopener">Downshift</a></h3>
+                <p class="case-line">Safe, guided medication tapering. Patient and provider modes, on-device privacy, daily dose reminders, and QR plan sharing between clinicians and patients. Designed, built, and shipped end-to-end.</p>
+                <p class="case-stat"><span class="case-stat-num">100%</span><span class="case-stat-label">on-device - health data never leaves the phone</span></p>
+                <p class="case-meta">React Native · Expo · Supabase · Healthcare UX</p>
+                <div class="case-links">
+                    <a href="https://apps.apple.com/gb/app/tapersafe/id6762042016" target="_blank" rel="noopener" class="link-pill">App Store →</a>
+                    <a href="https://tapersafe.ilans.net/" target="_blank" rel="noopener" class="link-plain">Case study →</a>
+                </div>
+            </div>
+        </article>
+        <article class="case flip reveal c-teal" data-focus="tvbox">
+            <a href="https://tvbox.ilans.net/" target="_blank" rel="noopener" class="case-media" aria-label="The TV That Talks Back - read the case study">
+                <picture><source srcset="images/tvbox-preview.webp" type="image/webp"><img src="images/tvbox-preview.jpg" alt="The TV That Talks Back - a spare TV box showing a wall dashboard and a voice AI, driven from a phone app" class="has-video" loading="lazy" decoding="async"></picture>
+                <video data-src="videos/tvbox-preview.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+            </a>
+            <div class="case-body">
+                <p class="case-kicker">Voice AI · Smart home · Android TV <span class="badge">● EN / עב</span></p>
+                <h3 class="case-title"><a href="https://tvbox.ilans.net/" target="_blank" rel="noopener">The TV That Talks Back</a></h3>
+                <p class="case-line">We replaced the living-room streamer, and the old Xiaomi box ended up in my room. One night later it was a wall dashboard, a home AI with a sense of humor that answers out loud, and a phone app that drives all of it - it reads my calendar and mail, and puts things on YouTube when I ask. The fun part was what fought back: the remote's microphone belongs to Google, and a 2 GB box can't listen and draw at once.</p>
+                <p class="case-stat"><span class="case-stat-num">1</span><span class="case-stat-label">night · from a box nobody needed to a TV that answers</span></p>
+                <p class="case-meta">Python stdlib · Claude Sonnet 5.5 + tool use · adb over wifi · 17 KB kiosk app · PWA · Tailscale · Azure voice</p>
+                <div class="case-links">
+                    <a href="https://tvbox.ilans.net/" target="_blank" rel="noopener" class="link-pill">Case study →</a>
+                </div>
+            </div>
+        </article>
+
+        <div class="reveal more-head">
+            <p class="section-label"><span class="idx">02</span> More projects</p>
+        </div>
+        <div class="mini-grid stagger">
+            <div class="mini reveal c-amber" style="--i:0" data-focus="ae-hub">
+                <a href="https://ae-hub.ilans.net/" target="_blank" rel="noopener" class="mini-media" aria-label="After Effects Hub - open the case study">
+                    <picture><source srcset="images/settae-preview.webp" type="image/webp"><img src="images/settae-preview.jpg" alt="After Effects Hub extension panel" loading="lazy" decoding="async"></picture>
+                </a>
+                <div class="mini-body">
+                    <h3 class="mini-title"><a href="https://ae-hub.ilans.net/" target="_blank" rel="noopener">After Effects Hub</a> <span class="chip">Production AI</span></h3>
+                    <p class="mini-desc">Ten AI modules embedded directly inside After Effects: image expansion, upscaling, background removal, video generation, audio, copywriting. Used daily by a 100+ person creative team, without leaving the timeline.</p>
+                    <div class="mini-links">
+                        <a href="https://github.com/ilan-stack/after-effects-hub" target="_blank" rel="noopener">GitHub →</a>
+                        <a href="https://ae-hub.ilans.net/" target="_blank" rel="noopener" class="case-link">Case study →</a>
+                    </div>
+                </div>
+            </div>
+            <div class="mini reveal c-coral" style="--i:1" data-focus="carscan">
+                <a href="https://carscan.ilans.net/" target="_blank" rel="noopener" class="mini-media" aria-label="CarScan AI - try the live demo">
+                    <picture><source srcset="images/carscan-preview.webp" type="image/webp"><img src="images/carscan-preview.jpg" alt="CarScan AI - photograph a car and the app identifies it and checks dealer inventory" loading="lazy" decoding="async"></picture>
+                </a>
+                <div class="mini-body">
+                    <h3 class="mini-title"><a href="https://carscan.ilans.net/" target="_blank" rel="noopener">CarScan AI</a> <span class="chip">Live demo</span></h3>
+                    <p class="mini-desc">Photograph any car and a vision model names the make, model and year, then checks it against a dealer inventory of 177 vehicles. Identification and catalog matching are deliberately separate, so an unstocked model returns nothing rather than a lookalike. Works on a phone.</p>
+                    <div class="mini-links">
+                        <a href="https://carscan.ilans.net/" target="_blank" rel="noopener">Try the demo →</a>
+                        <a href="https://car-scanner-case.vercel.app/en/" target="_blank" rel="noopener" class="case-link">Case study →</a>
+                    </div>
+                </div>
+            </div>
+            <div class="mini reveal c-coral" style="--i:2" data-focus="inkforge">
+                <a href="https://inkforge.ilans.net/" target="_blank" rel="noopener" class="mini-media" aria-label="InkForge - open the case study">
+                    <picture><source srcset="images/inkforge-preview.webp" type="image/webp"><img src="images/inkforge-preview.jpg" alt="InkForge" class="has-video" loading="lazy" decoding="async"></picture>
+                    <video data-src="videos/inkforge-preview.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+                </a>
+                <div class="mini-body">
+                    <h3 class="mini-title"><a href="https://inkforge.ilans.net/" target="_blank" rel="noopener">InkForge</a></h3>
+                    <p class="mini-desc">A full drawing app, built twice: native macOS in Swift, plus a cross-platform rebuild for Windows and Linux. Pressure brushes, layers, animation, and built-in AI.</p>
+                    <div class="mini-links">
+                        <a href="https://inkforge.ilans.net/" target="_blank" rel="noopener">Case study →</a>
+                        <a href="https://github.com/ilan-stack/InkForge" target="_blank" rel="noopener" class="case-link">GitHub →</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p class="more-all reveal"><a href="https://ilans.net/#work" target="_blank" rel="noopener" class="link-pill">All projects on ilans.net →</a></p>
+    </div>
+</section>
+
+<section id="about">
+    <div class="container">
+        <div class="reveal">
+            <p class="section-label"><span class="idx">03</span> About</p>
+            <h2 class="section-title">Design meets <em>AI engineering</em>.</h2>
+        </div>
+        <div class="about-content">
+            <div class="about-photo-grid reveal">
+                <picture><source srcset="images/portrait-new.webp?v=3" type="image/webp"><img src="images/portrait-new.jpg?v=3" alt="Ilan Lenzner" class="about-portrait" loading="lazy" decoding="async"></picture>
+                <div class="about-bio">
+                    <p>From <em>3D animation</em> to <em>interactive ads</em> to <em>AI product engineering</em>.</p>
+                    <p>Today I architect <strong>autonomous AI pipelines</strong> that generate, animate, and ship creative assets end-to-end, turning workflows that once took <strong>days into minutes</strong>.</p>
+                    <p>I think in systems, design in Figma, and ship in code.</p>
+                </div>
+            </div>
+            <div class="stats-grid reveal">
+                <div class="stat" data-faces='[[&quot;4h → 15m&quot;, &quot;Per animated asset&quot;], [&quot;10,000+&quot;, &quot;Users on my SaaS UX&quot;]]'><div class="stat-number">100+</div><div class="stat-label">Creatives using my tools</div></div>
+                <div class="stat" data-faces='[[&quot;6&quot;, &quot;AI tools in a month&quot;], [&quot;20&quot;, &quot;Live apps in 2026&quot;]]'><div class="stat-number">45+</div><div class="stat-label">AI tools built</div></div>
+                <div class="stat" data-faces='[[&quot;240+&quot;, &quot;Tools in my AI agent&quot;], [&quot;−99%&quot;, &quot;3D model size&quot;]]'><div class="stat-number">35+</div><div class="stat-label">AI agent skills</div></div>
+                <div class="stat" data-faces='[[&quot;−60%&quot;, &quot;Ad production time&quot;], [&quot;10 GB&quot;, &quot;Rethemed, editable&quot;]]'><div class="stat-number">500+</div><div class="stat-label">Ad campaigns shipped</div></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="experience">
+    <div class="container">
+        <div class="reveal">
+            <p class="section-label"><span class="idx">04</span> Experience</p>
+            <h2 class="section-title">Where I've worked.</h2>
+        </div>
+        <div class="timeline reveal">
+<div class="timeline-item" data-focus="sett">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">Senior Product Designer, AI Tools</h3>
+                    <span class="timeline-dates">2025 - 2026</span>
+                    <span class="tl-chip">AI tools</span>
+                </div>
+                <div class="timeline-company">Sett</div>
+                <p class="timeline-impact">Designed 45+ AI production tools for playable ad teams. Owned end-to-end UX from research through shipped interfaces, adopted as daily tools by a 100+ person creative team. Led UX for an AI character animation system that cut asset creation from 4 hours to 15 minutes. Designed 5 After Effects extensions and a native macOS drawing app with a full professional toolset.</p>
+            </div>
+<div class="timeline-item" data-focus="rabin">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">Design Lead, Digital Health</h3>
+                    <span class="timeline-dates">2023 - 2025</span>
+                    <span class="tl-chip">Health-tech</span>
+                </div>
+                <div class="timeline-company">Rabin Medical Center (Clalit Health Services)</div>
+                <p class="timeline-impact">Designed clinical dashboards and patient-facing interfaces used across 4 hospital departments. Led UX for AI-powered patient engagement systems, interviewing physicians and nurses and translating clinical needs into intuitive interfaces. Created <a href="https://3dmedical.ilans.net/" target="_blank" rel="noopener">3D-printed devices and surgical planning models</a> with surgeons across 5 departments.</p>
+            </div>
+<div class="timeline-item" data-focus="playbatch">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">Product Designer</h3>
+                    <span class="timeline-dates">2022 - 2023</span>
+                    <span class="tl-chip">Creative AI</span>
+                </div>
+                <div class="timeline-company">PlayBatch, Tel Aviv</div>
+                <p class="timeline-impact">Led UX/UI design for AI-powered creative tools as sole designer on an 8-person product team. Designed automation interfaces that replaced manual creative workflows.</p>
+                <a href="https://ilans.net/work/playbatch.html" class="timeline-link">View work
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+<div class="timeline-item" data-focus="bites">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">Product Designer</h3>
+                    <span class="timeline-dates">2020 - 2022</span>
+                    <span class="tl-chip">B2B SaaS</span>
+                </div>
+                <div class="timeline-company">Bites</div>
+                <p class="timeline-impact">Designed B2B SaaS platform for employee engagement and training serving 10,000+ users. Built a comprehensive design system that reduced developer handoff friction by 40%.</p>
+                <a href="https://ilans.net/work/bites.html" class="timeline-link">View work
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+<div class="timeline-item" data-focus="justad">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">Creative Director</h3>
+                    <span class="timeline-dates">2013 - 2020</span>
+                    <span class="tl-chip">Ad-tech</span>
+                </div>
+                <div class="timeline-company">justAd (2013-2017) / Market Group (2017-2020)</div>
+                <p class="timeline-impact">Directed a team of 12+ designers, copywriters, and developers across interactive mobile ad campaigns for Fortune 500 clients. Created modular ad template systems that cut production time by 60%.</p>
+                <a href="https://ilans.net/work/justad.html" class="timeline-link">View work
+                    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+            </div>
+<div class="timeline-item" data-focus="eyeblaster">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">Rich Media Design Specialist</h3>
+                    <span class="timeline-dates">2007 - 2013</span>
+                    <span class="tl-chip">Rich media</span>
+                </div>
+                <div class="timeline-company">eyeblaster (MediaMind / Sizmek)</div>
+            </div>
+<div class="timeline-item" data-focus="gorni">
+                <div class="timeline-head">
+                    <h3 class="timeline-role">3D &amp; Motion Designer</h3>
+                    <span class="timeline-dates">2000 - 2007</span>
+                    <span class="tl-chip">3D &amp; motion</span>
+                </div>
+                <div class="timeline-company">Gorni Digital, DPSI, ScanMaster</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="contact-section">
+    <div class="container">
+        <div class="reveal">
+            <p class="section-label"><span class="idx">05</span> Contact</p>
+            <p class="contact-status"><span class="pulse" aria-hidden="true"></span>Taking on projects · Tel Aviv or remote</p>
+            <h2 class="contact-title">Let's build something that <em>ships</em>.</h2>
+            <p class="cta-tagline">I bridge design, engineering and AI into tools people actually use. A two-line email is enough: tell me what you're building.</p>
+            <div class="contact-links">
+                <a href="mailto:ilan@ilans.net?subject=Hello%20from%20ilanlab.dev" class="btn btn-primary">ilan@ilans.net</a>
+                <a href="https://wa.me/972552930661?text=Hi%2C%20I%20came%20from%20ilanlab.dev" class="btn btn-outline" target="_blank" rel="noopener" title="My AI assistant answers right away and passes your message to me"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-inline-end:6px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>WhatsApp my AI assistant</a>
+                <a href="https://www.linkedin.com/in/ilan-lenzner-395ba64/" class="btn btn-outline" target="_blank" rel="noopener">LinkedIn</a>
+                <a href="https://github.com/ilan-stack" class="btn btn-outline" target="_blank" rel="noopener">GitHub</a>
+            </div>
+            <a href="https://t.me/ilanzner" target="_blank" rel="noopener" class="cta-availability">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+                @ilanzner · fastest way to reach me
+            </a>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <div class="container">
+        <p>© 2026 Ilan Lenzner · Tel Aviv <span class="footer-clock" id="tlvClock" aria-hidden="true"></span> · <a href="https://ilans.net/">ilans.net</a> · <a href="https://github.com/ilan-stack/ilanlab-site" target="_blank" rel="noopener">Source</a></p>
+        <p class="footer-sign">Served from a small server on my <em>desk</em>.</p>
+    </div>
+</footer>
+
+<div class="email-modal" id="emailModal" role="dialog" aria-modal="true" aria-label="Contact options" hidden>
+    <div class="email-modal-backdrop" data-close></div>
+    <div class="email-modal-card">
+        <button class="email-modal-close" aria-label="Close" data-close>&times;</button>
+        <p class="email-modal-label">Email me at</p>
+        <p class="email-modal-address">ilan@ilans.net</p>
+        <div class="email-modal-actions">
+            <button class="btn btn-primary" id="copyEmailBtn">Copy address</button>
+            <a class="btn btn-outline" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=ilan@ilans.net&amp;su=Hello%20from%20ilanlab.dev" target="_blank" rel="noopener" id="gmailBtn">Open in Gmail</a>
+            <a class="btn btn-outline" href="mailto:ilan@ilans.net?subject=Hello%20from%20ilanlab.dev" id="mailAppBtn">Mail app</a>
+        </div>
+        <a class="email-modal-tg" href="https://t.me/ilanzner" target="_blank" rel="noopener">or DM @ilanzner on Telegram →</a>
+    </div>
 </div>
 
+<script src="main.js?v=1" defer></script>
 <script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const POLL = 2000;
-
-  const dur = s => {
-    const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60);
-    const p = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-    if (d) return `${p(d,'day')} and ${p(h,'hour')}`;
-    if (h) return `${p(h,'hour')} and ${p(m,'minute')}`;
-    return p(Math.max(m,1),'minute');
-  };
-  const n = (v, unit='') => `<span class="num">${v}${unit}</span>`;
-
-  /* ---- the trace ---- */
-  const cv = $('trace'), g = cv.getContext('2d');
-  let pts = [], shift = 0, lastPush = 0;
-
-  function draw(){
-    const dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
-    if (!W) return;
-    if (cv.width !== Math.round(W*dpr)) { cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr); }
-    g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
-    if (pts.length < 2) return;
-    const top = Math.max(10, Math.max(...pts) * 1.35);           // keep an idle box readable, never fake
-    const step = W / 89;                                           // 90 samples across
-    const y = v => H - 8 - (v/top) * (H - 24);
-    const x = i => W - (pts.length - 1 - i) * step + shift * step;   // new sample slides in from the right
-    // baseline + faint gridlines
-    g.strokeStyle = css('--ds-hairline'); g.lineWidth = 1;
-    for (const f of [0.5, 1]) { const yy = Math.round(y(top*f*0.74)) + .5; g.beginPath(); g.moveTo(0,yy); g.lineTo(W,yy); g.stroke(); }
-    // fill
-    const acc = css('--ds-accent');
-    const grad = g.createLinearGradient(0,0,0,H);
-    grad.addColorStop(0, acc + '40'); grad.addColorStop(1, acc + '00');
-    g.beginPath(); g.moveTo(x(0), H);
-    pts.forEach((v,i) => g.lineTo(x(i), y(v)));
-    g.lineTo(x(pts.length-1), H); g.closePath(); g.fillStyle = grad; g.fill();
-    // line
-    g.beginPath(); pts.forEach((v,i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)));
-    g.strokeStyle = acc; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
-    // head
-    const hx = x(pts.length-1), hy = y(pts.at(-1));
-    g.beginPath(); g.arc(hx, hy, 7, 0, 7); g.fillStyle = acc + '33'; g.fill();
-    g.beginPath(); g.arc(hx, hy, 3.5, 0, 7); g.fillStyle = acc; g.fill();
-  }
-  function frame(t){
-    if (!reduce && lastPush) shift = Math.max(0, 1 - (t - lastPush) / POLL) ;
-    draw();
-    if (!reduce) requestAnimationFrame(frame);
-  }
-
-  /* ---- live copy ---- */
-  async function tick(){
-    let d;
-    try { const r = await fetch('/api/pulse', {cache:'no-store'}); d = await r.json(); } catch (e) { d = null; }
-    const st = $('status');
-    if (!d || !d.ok) {
-      st.className = 'status'; $('statusTxt').textContent = 'Live readings unavailable';
-      $('live').innerHTML = '<span class="muted">The page is up, but the box isn\'t sharing its readings right now.</span>';
-      return;
+/* Live line in the hero: numbers from this box's own monitor (/api/pulse). Hidden if it can't answer. */
+(function () {
+    var line = document.getElementById('labNow');
+    function load() {
+        fetch('/api/pulse', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+            if (!d || d.cpu_pct == null) return;
+            document.getElementById('labCpu').textContent = Math.round(d.cpu_pct) + '%';
+            document.getElementById('labTemp').textContent = d.cpu_temp_c != null ? Math.round(d.cpu_temp_c) + '°C' : 'cool';
+            line.hidden = false;
+        }).catch(function () {});
     }
-    st.className = 'status on'; $('statusTxt').textContent = 'Live from the box';
-    const busy = d.cpu_pct < 1 ? 'almost idle' : `${n(Math.round(d.cpu_pct), '%')} busy`;
-    $('live').innerHTML =
-      `Right now it has been running for ${n(dur(d.uptime_s))}. ` +
-      `The processor is at ${n(Math.round(d.cpu_temp_c), '°C')} and ${busy}, ` +
-      `${n(d.containers_running)} containers are running, and ${n(Math.round(d.mem_pct), '%')} of its ${d.ram_gb} GB of memory is in use.`;
-    $('boxDesc').textContent = `A second-hand Lenovo mini PC: ${d.cpu}, ${d.ram_gb} GB, ${d.os}.`;
-    const series = (d.spark && d.spark.cpu || []).filter(v => v != null);
-    if (series.length) {
-      const changed = series.at(-1) !== pts.at(-1) || series.length !== pts.length;
-      pts = series.slice(-90);
-      if (changed) { lastPush = performance.now(); shift = reduce ? 0 : 1; }
-      $('peak').textContent = `Peak ${Math.round(Math.max(...pts))}%, now ${Math.round(pts.at(-1))}%`;
-    }
-    if (reduce) draw();
-  }
-
-  tick();
-  setInterval(() => { if (!document.hidden) tick(); }, POLL);
-  addEventListener('resize', draw);
-  if (!reduce) requestAnimationFrame(frame);
+    load();
+    setInterval(function () { if (!document.hidden) load(); }, 10000);
 })();
 </script>
 </body>
