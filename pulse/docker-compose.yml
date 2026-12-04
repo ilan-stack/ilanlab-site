@@ -1,0 +1,15 @@
+# weblab pulse - host + Docker dashboard.
+# Everything from the host is mounted READ-ONLY.
+# Port 8090 = private dashboard (LAN + tailnet). The internet only ever
+# reaches the exact path /api/pulse, via a path rule in cloudflared.
+services:
+  pulse:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8090:8000"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/hostfs:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro

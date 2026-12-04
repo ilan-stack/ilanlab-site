@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>weblab · pulse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tokens.css">
+<style>
+  /* chart roles (dataviz method): single series = brand accent; network rx/tx =
+     validated categorical slots 1+2 for this dark surface (#13131b, all checks pass) */
+  :root{
+    --series-1:#338ced;  /* rx */
+    --series-2:#e76624;  /* tx */
+    --grid: rgba(255,255,255,.06);
+    --ok: var(--ds-success); --warn: var(--ds-warning); --bad: var(--ds-error);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(1100px 600px at 85% -10%, rgba(138,123,255,.16), transparent 60%),
+      radial-gradient(800px 500px at -10% 110%, rgba(51,140,237,.08), transparent 60%),
+      var(--ds-canvas);
+    color:var(--ds-body);
+    font:14px/1.5 var(--ds-font-ui);
+    font-feature-settings:"tnum" 1, "cv11" 1;
+    padding:var(--ds-space-xl) clamp(16px,3vw,40px) var(--ds-space-xxl);
+  }
+  .mono{font-family:var(--ds-font-code)}
+  .label{font:500 11px/1 var(--ds-font-code); letter-spacing:.12em; text-transform:uppercase; color:var(--ds-muted)}
+  .wrap{max-width:1360px; margin:0 auto}
+
+  /* header */
+  header{display:flex; align-items:flex-end; justify-content:space-between; gap:var(--ds-space-lg); flex-wrap:wrap; margin-bottom:var(--ds-space-xl)}
+  .brand h1{margin:6px 0 0; font:italic 400 56px/0.95 var(--ds-font-display); color:var(--ds-ink); letter-spacing:-.01em}
+  .brand h1 span{color:var(--ds-accent)}
+  .meta{display:flex; gap:var(--ds-space-lg); flex-wrap:wrap; align-items:center}
+  .meta div{display:flex; flex-direction:column; gap:6px}
+  .meta b{font:500 14px/1 var(--ds-font-ui); color:var(--ds-ink)}
+  .live{display:inline-flex; align-items:center; gap:8px; color:var(--ds-success)}
+  .dot{width:8px;height:8px;border-radius:50%;background:currentColor; box-shadow:0 0 0 0 currentColor; animation:pulse 2s infinite}
+  .live.stale{color:var(--ds-warning)} .live.dead{color:var(--ds-error)}
+  .live.stale .dot,.live.dead .dot{animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,158,106,.55)}70%{box-shadow:0 0 0 10px rgba(46,158,106,0)}100%{box-shadow:0 0 0 0 rgba(46,158,106,0)}}
+
+  /* panels */
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)), var(--ds-surface-card);
+    border:1px solid var(--ds-hairline); border-radius:var(--ds-radius-xl);
+    padding:var(--ds-space-lg); position:relative; overflow:hidden;
+  }
+  .panel::before{content:""; position:absolute; inset:0 0 auto 0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.14),transparent)}
+  .grid{display:grid; gap:var(--ds-space-md)}
+  .kpis{grid-template-columns:repeat(6,1fr)}
+  .row2{grid-template-columns:1fr 1fr 1fr; margin-top:var(--ds-space-md)}
+  .row3{grid-template-columns:0.95fr 1.05fr; margin-top:var(--ds-space-md)}
+  @media (max-width:1200px){ .kpis{grid-template-columns:repeat(3,1fr)} .row2{grid-template-columns:1fr} .row3{grid-template-columns:1fr} }
+  @media (max-width:640px){ .kpis{grid-template-columns:repeat(2,1fr)} .brand h1{font-size:44px} }
+
+  /* KPI tile */
+  .kpi{display:flex; flex-direction:column; gap:10px; min-height:168px}
+  .kpi .val{font:500 34px/1 var(--ds-font-ui); color:var(--ds-ink); letter-spacing:-.02em}
+  .kpi .val small{font-size:15px; color:var(--ds-muted); font-weight:500; margin-inline-start:3px}
+  .kpi .sub{color:var(--ds-muted); font-size:12.5px; min-height:19px}
+  .kpi canvas{width:100%; height:44px; margin-top:auto; display:block}
+  .meter{height:6px; border-radius:var(--ds-radius-pill); background:rgba(255,255,255,.07); overflow:hidden; margin-top:auto}
+  .meter i{display:block; height:100%; border-radius:var(--ds-radius-pill); background:var(--ds-accent); transition:width .6s ease}
+
+  .chip{display:inline-flex; align-items:center; gap:6px; font:500 11px/1 var(--ds-font-code); letter-spacing:.06em; padding:5px 8px; border-radius:var(--ds-radius-pill); border:1px solid currentColor; text-transform:uppercase}
+  .chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)} .chip.bad{color:var(--bad)}
+  .chip svg{width:10px;height:10px}
+
+  /* charts */
+  .chart-head{display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-bottom:12px}
+  .chart-head h3{margin:0; font:italic 400 24px/1 var(--ds-font-display); color:var(--ds-ink)}
+  .chart-head .now{font:500 13px/1 var(--ds-font-code); color:var(--ds-body-strong)}
+  .chart{position:relative; height:180px}
+  .chart canvas{position:absolute; inset:0; width:100%; height:100%}
+  .legend{display:flex; gap:14px; font-size:12px; color:var(--ds-muted)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .legend i{width:12px; height:2px; border-radius:2px; display:inline-block}
+  .tip{position:absolute; pointer-events:none; background:var(--ds-surface-dark-elevated); border:1px solid var(--ds-hairline); border-radius:var(--ds-radius-md);
+       padding:8px 10px; font:12px/1.45 var(--ds-font-code); color:var(--ds-body-strong); white-space:nowrap; opacity:0; transition:opacity .1s; z-index:2}
+  .tip.on{opacity:1}
+  .tip i{display:inline-block; width:8px; height:8px; border-radius:2px; margin-inline-end:6px}
+
+  /* cores + temps */
+  .bars{display:flex; flex-direction:column; gap:12px}
+  .bar{display:grid; grid-template-columns:96px 1fr 58px 44px; align-items:center; gap:12px; font-size:13px}
+  .bar .name{font:500 12px/1 var(--ds-font-code); color:var(--ds-muted)}
+  .bar .track{height:8px; border-radius:var(--ds-radius-pill); background:rgba(255,255,255,.07); overflow:hidden}
+  .bar .track i{display:block; height:100%; border-radius:var(--ds-radius-pill); background:var(--ds-accent); transition:width .5s ease}
+  .bar .v{font:500 13px/1 var(--ds-font-code); color:var(--ds-body-strong); text-align:end}
+  .bar .t{font:500 12px/1 var(--ds-font-code); color:var(--ds-muted); text-align:end}
+  .split{display:grid; grid-template-columns:1fr; gap:var(--ds-space-xl)}
+  @media (max-width:760px){ .split{grid-template-columns:1fr} }
+  .sect-title{font:italic 400 24px/1 var(--ds-font-display); color:var(--ds-ink); margin:0 0 16px}
+
+  /* containers */
+  table{width:100%; border-collapse:collapse; font-size:13px}
+  th{font:500 10.5px/1 var(--ds-font-code); letter-spacing:.12em; text-transform:uppercase; color:var(--ds-muted); text-align:start; padding:0 10px 12px; border-bottom:1px solid var(--ds-hairline)}
+  td{padding:11px 10px; border-bottom:1px solid var(--ds-hairline-soft); color:var(--ds-body); vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  td.num, th.num{text-align:end; font-family:var(--ds-font-code); white-space:nowrap}
+  td.up{color:var(--ds-muted); font-size:12px; white-space:nowrap}
+  td.name{white-space:nowrap}
+  td.name{color:var(--ds-ink); font-weight:500}
+  td.img{font:12px var(--ds-font-code); color:var(--ds-muted); max-width:220px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .st{display:inline-flex; align-items:center; gap:7px; font:500 12px var(--ds-font-code)}
+  .st i{width:7px; height:7px; border-radius:50%}
+  .st.running{color:var(--ok)} .st.running i{background:var(--ok)}
+  .st.exited, .st.dead{color:var(--bad)} .st.exited i, .st.dead i{background:var(--bad)}
+  .st.other{color:var(--warn)} .st.other i{background:var(--warn)}
+  .grp{font:500 10.5px/1 var(--ds-font-code); letter-spacing:.08em; text-transform:uppercase; padding:4px 7px; border-radius:var(--ds-radius-sm); background:var(--ds-surface-strong); color:var(--ds-muted)}
+  .grp.app{background:var(--ds-btn-bg); color:var(--ds-accent)}
+  .table-wrap{overflow-x:auto}
+
+  footer{margin-top:var(--ds-space-md); display:flex; flex-wrap:wrap; gap:var(--ds-space-md) var(--ds-space-xl); padding:var(--ds-space-md) var(--ds-space-lg)}
+  footer div{display:flex; flex-direction:column; gap:6px}
+  footer b{font:500 13px/1 var(--ds-font-code); color:var(--ds-body-strong)}
+  .err{color:var(--ds-error)}
+  @media (prefers-reduced-motion: reduce){ .dot{animation:none} .meter i,.bar .track i{transition:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="label">Pulse · tailnet only</div>
+      <h1>weblab<span>.</span></h1>
+    </div>
+    <div class="meta">
+      <div><span class="label">Status</span><b class="live" id="live"><span class="dot"></span><span id="liveTxt">connecting</span></b></div>
+      <div><span class="label">Uptime</span><b id="uptime">-</b></div>
+      <div><span class="label">System</span><b id="sys">-</b></div>
+      <div><span class="label">Kernel</span><b id="kernel" class="mono">-</b></div>
+    </div>
+  </header>
+
+  <section class="grid kpis">
+    <div class="panel kpi"><span class="label">CPU</span><div class="val" id="kCpu">-</div><div class="sub" id="kCpuSub">-</div><canvas id="sCpu"></canvas></div>
+    <div class="panel kpi"><span class="label">CPU temp</span><div class="val" id="kTemp">-</div><div class="sub" id="kTempSub">-</div><canvas id="sTemp"></canvas></div>
+    <div class="panel kpi"><span class="label">Memory</span><div class="val" id="kMem">-</div><div class="sub" id="kMemSub">-</div><div class="meter"><i id="mMem" style="width:0"></i></div></div>
+    <div class="panel kpi"><span class="label">Disk</span><div class="val" id="kDisk">-</div><div class="sub" id="kDiskSub">-</div><div class="meter"><i id="mDisk" style="width:0"></i></div></div>
+    <div class="panel kpi"><span class="label">Network · eno1</span><div class="val" id="kNet">-</div><div class="sub" id="kNetSub">-</div><canvas id="sNet"></canvas></div>
+    <div class="panel kpi"><span class="label">ilanlab.dev</span><div class="val" id="kSite">-</div><div class="sub" id="kSiteSub">-</div><div style="margin-top:auto" id="kSiteChip"></div></div>
+  </section>
+
+  <section class="grid row2">
+    <div class="panel">
+      <div class="chart-head"><h3>CPU load</h3><span class="now" id="nCpu"></span></div>
+      <div class="chart" id="cCpu"></div>
+    </div>
+    <div class="panel">
+      <div class="chart-head"><h3>CPU temperature</h3><span class="now" id="nTemp"></span></div>
+      <div class="chart" id="cTemp"></div>
+    </div>
+    <div class="panel">
+      <div class="chart-head"><h3>Network</h3>
+        <span class="legend"><span><i style="background:var(--series-1)"></i>in</span><span><i style="background:var(--series-2)"></i>out</span></span></div>
+      <div class="chart" id="cNet"></div>
+    </div>
+  </section>
+
+  <section class="grid row3">
+    <div class="panel">
+      <div class="split">
+        <div><h3 class="sect-title">Cores</h3><div class="bars" id="cores"></div></div>
+        <div><h3 class="sect-title">Temperatures</h3><div class="bars" id="temps"></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3 class="sect-title">Containers <span class="label" id="ctCount" style="margin-inline-start:8px"></span></h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>State</th><th>Name</th><th></th><th class="num">CPU</th><th class="num">Mem</th><th>Up</th></tr></thead>
+        <tbody id="ctBody"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <footer class="panel">
+    <div><span class="label">Docker</span><b id="fDocker">-</b></div>
+    <div><span class="label">Images</span><b id="fImages">-</b></div>
+    <div><span class="label">Load 1 · 5 · 15</span><b id="fLoad">-</b></div>
+    <div><span class="label">Processes</span><b id="fProcs">-</b></div>
+    <div><span class="label">Swap</span><b id="fSwap">-</b></div>
+    <div><span class="label">Disk IO r · w</span><b id="fIo">-</b></div>
+    <div><span class="label">Tailscale</span><b id="fTs">-</b></div>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- formatting ---------- */
+const bytes = (b, d=1) => { if (b == null) return '-'; const u=['B','KB','MB','GB','TB']; let i=0; while (b>=1024 && i<u.length-1){b/=1024;i++} return b.toFixed(i?d:0)+' '+u[i]; };
+const rate = b => { if (b == null) return '-'; const u=['b/s','Kb/s','Mb/s','Gb/s']; let v=b*8,i=0; while (v>=1000 && i<u.length-1){v/=1000;i++} return v.toFixed(v<10&&i?1:0)+' '+u[i]; };
+const dur = s => { if (s == null) return '-'; const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return d? `${d}d ${h}h` : h? `${h}h ${m}m` : `${m}m`; };
+const ago = ts => { const s=Math.max(0, Math.round(Date.now()/1000-ts)); return s<60? `${s}s ago` : `${Math.round(s/60)}m ago`; };
+
+/* ---------- status (reserved colours, always with icon + label) ---------- */
+const ICON = {
+  ok:'<svg viewBox="0 0 10 10"><path d="M2 5.2 4.2 7.4 8 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  warn:'<svg viewBox="0 0 10 10"><path d="M5 2v3.6M5 7.6v.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  bad:'<svg viewBox="0 0 10 10"><path d="M2.6 2.6l4.8 4.8M7.4 2.6 2.6 7.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+};
+const chip = (lvl, text) => `<span class="chip ${lvl}">${ICON[lvl]}${text}</span>`;
+const tempLevel = c => c == null ? null : c < 70 ? ['ok','Cool'] : c < 85 ? ['warn','Warm'] : ['bad','Hot'];
+
+/* ---------- charts: one series = one axis; 2px lines; crosshair tooltip ---------- */
+function makeChart(host, opts){
+  const cv = document.createElement('canvas'); host.appendChild(cv);
+  const tip = document.createElement('div'); tip.className='tip'; host.appendChild(tip);
+  const ch = {cv, tip, opts, data:[], hover:null};
+  const pos = e => { const r=cv.getBoundingClientRect(); return (e.clientX-r.left)/r.width; };
+  cv.addEventListener('pointermove', e => { ch.hover = pos(e); draw(ch); });
+  cv.addEventListener('pointerleave', () => { ch.hover = null; draw(ch); });
+  return ch;
+}
+function draw(ch){
+  const {cv, tip, opts} = ch, data = ch.data;
+  const dpr = Math.min(devicePixelRatio||1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== W*dpr) { cv.width = W*dpr; cv.height = H*dpr; }
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const n = data.length;
+  let max = opts.max ?? 0, min = opts.min ?? 0;
+  if (opts.max == null) { for (const p of data) for (const s of opts.series) { const v=p[s.key]; if (v!=null && v>max) max=v; } max = max ? max*1.15 : 1; }
+  g.font = '11px "JetBrains Mono", monospace';
+  let padL = 0;
+  if (opts.axis) for (let k=0;k<=3;k++) padL = Math.max(padL, g.measureText(opts.fmt(min+(max-min)*k/3)).width + 10);
+  const padB = opts.axis ? 18 : 2, padT = 6;
+  const pw = W-padL-2, ph = H-padT-padB;
+  const X = i => padL + (n<=1 ? pw : i*pw/(n-1));
+  const Y = v => padT + ph - (v-min)/(max-min)*ph;
+  if (opts.axis) {
+    g.font = '11px "JetBrains Mono", monospace'; g.fillStyle = css('--ds-muted-soft'); g.strokeStyle = css('--grid'); g.lineWidth=1;
+    for (let k=0;k<=3;k++){ const v=min+(max-min)*k/3, y=Math.round(Y(v))+.5; g.beginPath(); g.moveTo(padL,y); g.lineTo(W,y); g.stroke(); g.fillText(opts.fmt(v), 0, y+4); }
+    g.fillText('-10 min', padL, H-3); const t='now'; g.fillText(t, W-g.measureText(t).width, H-3);
+  }
+  for (const s of opts.series) {
+    const col = css(s.color);
+    const pts = data.map((p,i)=>p[s.key]==null?null:[X(i),Y(p[s.key])]).filter(Boolean);
+    if (pts.length<2) continue;
+    if (opts.fill && opts.series.length===1) {
+      const gr = g.createLinearGradient(0,padT,0,padT+ph); gr.addColorStop(0, col+'38'); gr.addColorStop(1, col+'00');
+      g.beginPath(); g.moveTo(pts[0][0], padT+ph); pts.forEach(p=>g.lineTo(p[0],p[1])); g.lineTo(pts.at(-1)[0], padT+ph); g.closePath(); g.fillStyle=gr; g.fill();
+    }
+    g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));
+    g.strokeStyle=col; g.lineWidth=2; g.lineJoin='round'; g.lineCap='round'; g.stroke();
+  }
+  if (ch.hover != null && n > 1 && opts.axis) {
+    const i = Math.max(0, Math.min(n-1, Math.round((ch.hover*W - padL)/pw*(n-1))));
+    const x = X(i);
+    g.strokeStyle = css('--ds-muted'); g.lineWidth=1; g.setLineDash([3,3]); g.beginPath(); g.moveTo(x+.5,padT); g.lineTo(x+.5,padT+ph); g.stroke(); g.setLineDash([]);
+    let lines = [];
+    for (const s of opts.series) { const v=data[i][s.key]; if (v==null) continue; const y=Y(v);
+      g.beginPath(); g.arc(x,y,4.5,0,7); g.fillStyle=css('--ds-surface-card'); g.fill(); g.beginPath(); g.arc(x,y,3,0,7); g.fillStyle=css(s.color); g.fill();
+      lines.push(`<i style="background:var(${s.color})"></i>${s.label} ${opts.fmt(v)}`); }
+    const secs = Math.round(Date.now()/1000 - data[i].t);
+    tip.innerHTML = `<div style="color:var(--ds-muted)">${secs<=2?'now':secs+'s ago'}</div>` + lines.join('<br>');
+    const right = x < W*0.6; tip.style.left = (right ? x+12 : x-12)+'px'; tip.style.transform = right ? 'none' : 'translateX(-100%)'; tip.style.top = (padT+4)+'px'; tip.classList.add('on');
+  } else tip.classList.remove('on');
+}
+function spark(canvas, values, color, max){
+  const ch = canvas.__ch || (canvas.__ch = {cv:canvas, tip:document.createElement('div'), opts:{series:[{key:'v',color}], fill:true, max, min:0}, data:[]});
+  ch.data = values.map(v=>({v})); draw(ch);
+}
+
+const cCpu = makeChart($('cCpu'), {series:[{key:'cpu', color:'--ds-accent', label:'CPU'}], fill:true, axis:true, min:0, max:100, fmt:v=>Math.round(v)+'%'});
+const cTemp = makeChart($('cTemp'), {series:[{key:'temp', color:'--ds-accent', label:'Package'}], fill:true, axis:true, min:20, max:100, fmt:v=>Math.round(v)+'°'});
+const cNet = makeChart($('cNet'), {series:[{key:'rx', color:'--series-1', label:'in'},{key:'tx', color:'--series-2', label:'out'}], axis:true, fmt:rate});
+
+/* ---------- render ---------- */
+let last = null, lastOk = 0;
+function render(d){
+  const s=d.static||{}, h=d.host||{}, k=d.docker||{}, p=d.probe||{}, hist=d.history||[];
+  $('uptime').textContent = dur(h.uptime_s);
+  $('sys').textContent = `${s.os||''} · ${s.cpu_model||''}`;
+  $('kernel').textContent = s.kernel || '-';
+
+  // CPU
+  $('kCpu').innerHTML = `${(h.cpu_pct??0).toFixed(0)}<small>%</small>`;
+  $('kCpuSub').textContent = `${s.cpu_cores||'-'} threads · load ${(h.load||[0])[0].toFixed(2)}`;
+  spark($('sCpu'), hist.slice(-60).map(x=>x.cpu), '--ds-accent', 100);
+  $('nCpu').textContent = `${(h.cpu_pct??0).toFixed(1)}%`;
+
+  // temp
+  const t = h.temps||{}, lv = tempLevel(t.cpu_package);
+  $('kTemp').innerHTML = t.cpu_package==null ? '-' : `${Math.round(t.cpu_package)}<small>°C</small>`;
+  $('kTempSub').innerHTML = lv ? chip(lv[0], lv[1]) + `<span style="margin-inline-start:8px">NVMe ${t.nvme??'-'}°</span>` : '-';
+  spark($('sTemp'), hist.slice(-60).map(x=>x.temp), '--ds-accent', 100);
+  $('nTemp').textContent = t.cpu_package==null ? '' : `${t.cpu_package}°C`;
+
+  // memory / disk
+  const m=h.mem||{}, dk=h.disk||{};
+  $('kMem').innerHTML = `${(m.pct??0).toFixed(0)}<small>%</small>`;
+  $('kMemSub').textContent = `${bytes(m.used)} of ${bytes(m.total,0)}`;
+  $('mMem').style.width = (m.pct||0)+'%';
+  $('kDisk').innerHTML = `${(dk.pct??0).toFixed(0)}<small>%</small>`;
+  $('kDiskSub').textContent = `${bytes(dk.used)} of ${bytes(dk.total,0)}`;
+  $('mDisk').style.width = Math.max(dk.pct||0, 1)+'%';
+
+  // network
+  const lan = (h.net||{}).eno1 || {};
+  $('kNet').innerHTML = rate(lan.rx_bps).replace(/ (.*)/,'<small>$1</small>');
+  $('kNetSub').textContent = `in · out ${rate(lan.tx_bps)}`;
+  spark($('sNet'), hist.slice(-60).map(x=>x.rx), '--series-1');
+
+  // public probe
+  if (p.status) {
+    $('kSite').innerHTML = `${p.ms}<small>ms</small>`;
+    $('kSiteSub').textContent = `round trip via Cloudflare · ${ago(p.ts)}`;
+    $('kSiteChip').innerHTML = p.status===200 ? chip('ok', 'Online · 200') : chip('bad', p.status ? 'HTTP '+p.status : 'Unreachable');
+  }
+
+  // charts
+  cCpu.data = hist; cTemp.data = hist; cNet.data = hist;
+  draw(cCpu); draw(cTemp); draw(cNet);
+
+  // cores
+  const temps = t.cores||[];
+  $('cores').innerHTML = (h.cpu_cores_pct||[]).map((v,i)=>{
+    const tc = temps[i % (temps.length||1)];
+    return `<div class="bar"><span class="name">Core ${i}</span><span class="track"><i style="width:${Math.max(v,1)}%"></i></span><span class="v">${v.toFixed(0)}%</span><span class="t">${temps.length===(h.cpu_cores_pct||[]).length && tc!=null ? tc+'°' : ''}</span></div>`;
+  }).join('');
+
+  // temperatures (scale 20..100 °C)
+  const rows = [['Package', t.cpu_package], ['NVMe', t.nvme], ['Board', t.board], ['Hottest core', temps.length? Math.max(...temps) : null]];
+  $('temps').innerHTML = rows.filter(r=>r[1]!=null).map(([n,c])=>{
+    const L = tempLevel(c), w = Math.max(2, Math.min(100, (c-20)/80*100));
+    return `<div class="bar"><span class="name">${n}</span><span class="track"><i style="width:${w}%; background:var(--${L[0]})"></i></span><span class="v">${c}°C</span><span class="t" style="color:var(--${L[0]})">${L[1]}</span></div>`;
+  }).join('');
+
+  // containers
+  if (k.error) { $('ctBody').innerHTML = `<tr><td colspan="6" class="err">Docker: ${k.error}</td></tr>`; }
+  else if (k.containers) {
+    $('ctCount').textContent = `${k.running}/${k.total} running`;
+    $('ctBody').innerHTML = k.containers.map(c=>{
+      const st = c.state==='running' ? 'running' : (c.state==='exited'||c.state==='dead') ? c.state : 'other';
+      const up = (c.status||'').replace(/^Up /,'').replace(/ \(.*\)$/,'');
+      return `<tr><td><span class="st ${st}"><i></i>${c.state}</span></td>
+        <td class="name" title="${c.image}">${c.name}</td><td><span class="grp ${c.group}">${c.group}</span></td>
+        <td class="num">${c.cpu_pct==null?'-':c.cpu_pct.toFixed(1)+'%'}</td>
+        <td class="num">${c.mem==null?'-':bytes(c.mem)}</td><td class="up">${up}</td></tr>`;
+    }).join('');
+  }
+
+  // footer
+  const L = h.load||[0,0,0];
+  $('fDocker').textContent = k.version ? 'v'+k.version : '-';
+  $('fImages').textContent = k.images ?? '-';
+  $('fLoad').textContent = L.map(x=>x.toFixed(2)).join(' · ');
+  $('fProcs').textContent = h.procs || '-';
+  $('fSwap').textContent = h.swap ? `${bytes(h.swap.used)} / ${bytes(h.swap.total,0)}` : '-';
+  $('fIo').textContent = h.io ? `${bytes(h.io.read_bps)}/s · ${bytes(h.io.write_bps)}/s` : '-';
+  const ts = (h.net||{}).tailscale0;
+  $('fTs').textContent = ts ? `${rate(ts.rx_bps)} in · ${rate(ts.tx_bps)} out` : 'down';
+}
+
+function setLive(){
+  const age = (Date.now()-lastOk)/1000, el=$('live');
+  el.className = 'live' + (age>10 ? ' dead' : age>5 ? ' stale' : '');
+  $('liveTxt').textContent = !lastOk ? 'connecting' : age>10 ? 'offline' : 'live';
+}
+async function tick(){
+  try { const r = await fetch('/api/full', {cache:'no-store'}); last = await r.json(); lastOk = Date.now(); render(last); }
+  catch(e) {}
+  setLive();
+}
+tick(); setInterval(tick, 2000); setInterval(setLive, 1000);
+addEventListener('resize', () => last && render(last));
+</script>
+</body>
+</html>
