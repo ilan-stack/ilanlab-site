@@ -136,8 +136,8 @@
   }
   /* wide but not tall (laptops, 720-820 px): a tighter card, so a long one (4 projects) still fits under the top bar */
   @media (max-height:820px) and (min-aspect-ratio:23/20){
-    .card{inset-block-end:7vh}
-    .card h2{font-size:clamp(40px,4.4vw,60px);margin:10px 0 4px}
+    .card{inset-block-end:7vh;width:min(380px,80vw)}   /* narrower: the tags wrap instead of running under the desk's keyboard (1280x800) */
+    .card h2{font-size:clamp(40px,4.4vw,60px);margin:10px 0 4px;white-space:nowrap}   /* the title may run past the narrower card */
     .card .role{font-size:19px;margin:0 0 12px}
     .card p{font-size:14px;line-height:1.55;margin:0 0 14px}
     .card li{padding:6px 10px}
@@ -191,6 +191,6 @@
   </ul>
 </div>
 <div id="load">Loading</div>
-<script type="module" src="journey.js?v=179"></script>
+<script type="module" src="journey.js?v=181"></script>
 </body>
 </html>
