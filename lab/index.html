@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Lab - ilans</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23000'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ff8b20'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+  :root{--void:#000;--ink:#f3f1ec;--soft:rgba(243,241,236,.62);--faint:rgba(243,241,236,.34);--line:rgba(243,241,236,.14);
+    --serif:"Instrument Serif",Georgia,serif;--mono:"JetBrains Mono",ui-monospace,monospace;--accent:#ff8b20}
+  *{box-sizing:border-box}
+  html{background:var(--void)}
+  body{margin:0;background:var(--void);color:var(--ink);font-family:var(--ds-font-body);-webkit-font-smoothing:antialiased}
+  canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0}
+  #track{position:relative;z-index:-1}
+  .brand{position:fixed;inset-block-start:28px;inset-inline-start:32px;z-index:3;font:400 22px/1 var(--serif);letter-spacing:.01em}
+  .brand span{font:500 10px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint);margin-inline-start:12px;vertical-align:3px}
+  #hint{position:fixed;inset-block-end:30px;inset-inline-start:50%;transform:translateX(-50%);z-index:3;font:500 10px/1 var(--mono);
+    letter-spacing:.24em;text-transform:uppercase;color:var(--faint);transition:opacity .8s}
+  #hint i{display:block;width:1px;height:34px;margin:12px auto 0;background:linear-gradient(var(--faint),transparent);animation:drip 2.2s ease-in-out infinite}
+  @keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+  #nav{position:fixed;inset-inline-end:30px;inset-block-start:50%;transform:translateY(-50%);z-index:3;display:flex;flex-direction:column;gap:18px}
+  #nav button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;justify-content:flex-end;font:500 10px/1 var(--mono);
+    letter-spacing:.2em;text-transform:uppercase;color:rgba(243,241,236,.11);transition:color .4s;
+    text-shadow:0 0 4px rgba(0,0,0,.8),0 0 12px rgba(0,0,0,.7)}   /* every station named, dim; the one you are at bright; a dark halo keeps it legible over a white model (Ilan 5.12) */
+  #nav::before{content:"";position:absolute;inset:-70px -30px -70px -90px;z-index:-1;pointer-events:none;
+    background:radial-gradient(closest-side,rgba(0,0,0,.25),rgba(0,0,0,.12) 60%,transparent)}   /* a soft dark pool so the names read over a light model */
+  #nav button::after{content:"";width:6px;height:6px;border-radius:50%;border:1px solid var(--faint);transition:all .4s}
+  #nav button:hover,#nav button:focus-visible{color:var(--soft)}
+  #nav button.on{color:var(--ink)}
+  #nav button.on::after{background:var(--accent);border-color:var(--accent);box-shadow:0 0 12px var(--accent)}
+  #nav button:focus-visible{outline:1px solid var(--soft);outline-offset:6px}
+  .card{position:fixed;inset-inline-start:7vw;inset-block-end:12vh;z-index:2;width:min(440px,80vw);pointer-events:none;opacity:0;
+    transform:translateY(18px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
+  .card.on{opacity:1;transform:none;pointer-events:auto}
+  .card .idx{font:500 10px/1 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
+  .card .idx b{color:var(--accent);font-weight:500}
+  .card h2{font:400 clamp(44px,5.4vw,76px)/.95 var(--serif);margin:14px 0 6px;letter-spacing:-.01em}
+  .card .role{font:italic 400 22px/1.2 var(--serif);color:var(--soft);margin:0 0 18px}
+  .card p{font:400 15px/1.65 var(--ds-font-body);color:var(--soft);margin:0 0 20px;max-width:40ch}
+  .card ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+  .card li{font:500 10px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;padding:8px 11px;border:1px solid var(--line);border-radius:999px;color:var(--soft)}
+  .card .built{margin-block-start:22px;border-block-start:1px solid var(--line)}
+  .card .built>span{display:block;font:500 10px/1 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--faint);padding:16px 0 6px}
+  .card .built>a,.card .built>div{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:12px;padding:9px 0;
+    border-block-end:1px solid rgba(243,241,236,.07);color:inherit;text-decoration:none}
+  .card .built b{font:500 13px/1.3 var(--ds-font-body);color:var(--ink);white-space:nowrap}
+  .card .built em{font:400 13px/1.4 var(--ds-font-body);font-style:normal;color:var(--faint)}
+  .card .built i{font-style:normal;font-size:12px;color:var(--faint);transition:transform .3s,color .3s}
+  .card .built a:hover i,.card .built a:focus-visible i{color:var(--accent);transform:translate(2px,-2px)}
+  .card .built a:hover em{color:var(--soft)}
+  .card .built a:focus-visible{outline:1px solid var(--soft);outline-offset:4px}
+  /* the way on (Ilan 5.12): at each station a small button names the next one; on the last it goes back to the start */
+  #next{all:unset;box-sizing:border-box;position:fixed;inset-block-end:24px;inset-inline-start:50%;z-index:3;cursor:pointer;
+    display:flex;flex-direction:column-reverse;align-items:center;gap:10px;padding:10px 16px;font:500 10px/1 var(--mono);letter-spacing:.24em;
+    text-transform:uppercase;color:var(--faint);opacity:0;pointer-events:none;transform:translate(-50%,8px);
+    transition:opacity .6s,transform .6s,color .3s}
+  #next.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  #next:hover,#next:focus-visible{color:var(--ink)}
+  #next:focus-visible{outline:1px solid var(--soft);outline-offset:2px;border-radius:6px}
+  #next i,.card .nx i{font-style:normal;color:var(--accent);display:inline-flex;line-height:0}
+  #next svg,.card .nx svg{overflow:visible}
+  #next svg{width:26px;height:21px}
+  #next .c1,#next .c2,.card .nx .c1,.card .nx .c2{animation:into 2.4s ease-in-out infinite}
+  #next .c2,.card .nx .c2{animation-delay:.35s}
+  @keyframes into{0%,100%{opacity:.25}35%{opacity:1}}
+  #next.up svg,.card .nx.up svg{transform:rotate(180deg)}   /* the last station: the arrow comes back out, to the start */
+  .card .idx{display:flex;justify-content:space-between;align-items:center}
+  .card .nx{all:unset;display:none;cursor:pointer;font:500 10px/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--soft);padding:8px 0 8px 12px}
+  .card .nx i{margin-inline-start:8px;vertical-align:-3px}
+  #intro{position:fixed;inset:0;z-index:2;display:grid;place-items:center;text-align:center;pointer-events:none;transition:opacity .9s}
+  #intro h1{font:400 clamp(56px,9vw,140px)/.9 var(--serif);margin:0;letter-spacing:-.02em}
+  #intro h1 em{color:var(--soft);transition:color .5s}
+  #intro>div{pointer-events:none;cursor:pointer;padding:24px 32px;border-radius:12px}
+  #intro>div.live{pointer-events:auto}   /* click the title to start the journey (Ilan 5.12) */
+  #intro>div:hover h1 em,#intro>div:focus-visible h1 em{color:var(--ink)}
+  #intro>div:focus-visible{outline:1px solid var(--faint);outline-offset:4px}
+  #intro p{font:500 11px/1.6 var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--faint);margin:26px 0 0}
+  /* credits (CC-BY needs them on the page): a quiet link bottom right, a small panel above it */
+  #cr{all:unset;box-sizing:border-box;position:fixed;inset-block-end:26px;inset-inline-end:30px;z-index:4;cursor:pointer;
+    font:500 10px/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--faint);padding:6px 0;transition:color .3s,opacity .6s}
+  #cr:hover,#cr:focus-visible{color:var(--ink)}
+  #cr:focus-visible{outline:1px solid var(--soft);outline-offset:4px}
+  #credits{margin:0;inset:auto;inset-block-end:64px;inset-inline-end:30px;width:min(380px,calc(100vw - 44px));max-height:calc(100vh - 140px);overflow:auto;
+    padding:22px 24px 18px;background:rgba(10,10,12,.94);color:var(--ink);border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  #credits::backdrop{background:transparent}
+  #credits h3{margin:0 0 4px;font:400 26px/1 var(--serif)}
+  #credits>p{margin:0 0 14px;font:400 12px/1.5 var(--ds-font-body);color:var(--faint)}
+  #credits ul{list-style:none;margin:0;padding:0}
+  #credits li{padding:9px 0;border-block-start:1px solid rgba(243,241,236,.07);font:400 12.5px/1.45 var(--ds-font-body);color:var(--soft)}
+  #credits a{color:var(--ink);text-decoration:none;border-block-end:1px solid var(--line)}
+  #credits a:hover,#credits a:focus-visible{border-color:var(--accent)}
+  #credits small{display:block;font:500 9px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-top:3px}
+  #load{position:fixed;inset:0;z-index:5;background:var(--void);display:grid;place-items:center;font:500 10px/1 var(--mono);
+    letter-spacing:.3em;text-transform:uppercase;color:var(--faint);transition:opacity 1s}
+  #load.done{opacity:0;pointer-events:none}
+  canvas#c{height:100lvh}
+  /* tall screens (phones, portrait tablets; journey.js uses the same query): the model sits in the upper part, the card is
+     a sheet along the bottom on a dark fade, the station list is a row of dots in the top bar (Ilan 5.12: responsive) */
+  @media (max-aspect-ratio:23/20){
+    .brand{inset-block-start:22px;inset-inline-start:22px}
+    #nav{inset-block-start:15px;inset-inline-end:12px;transform:none;flex-direction:row;gap:0}
+    #nav::before{display:none}
+    #nav button{font-size:0;gap:0;padding:10px 6px}
+    .card{inset-inline:0;inset-block-end:0;width:auto;padding:64px max(22px,8vw) calc(20px + env(safe-area-inset-bottom));
+      background:linear-gradient(to top,#000 0,rgba(0,0,0,.94) 62%,rgba(0,0,0,.7) 84%,transparent)}
+    .card h2{font-size:clamp(34px,7vw,58px);margin:10px 0 4px}
+    .card .role{font-size:18px;margin:0 0 12px}
+    .card p{font-size:13.5px;line-height:1.5;margin:0 0 12px;max-width:62ch}
+    .card ul{gap:6px}
+    .card li{font-size:9px;padding:6px 9px}
+    .card .built{margin-block-start:14px}
+    .card .built>span{padding:12px 0 2px}
+    .card .built>a,.card .built>div{padding:6px 0}
+    .card .built b{font-size:12.5px}
+    .card .built em{font-size:12px}
+    #intro p{letter-spacing:.16em;padding:0 28px}
+    #hint{inset-block-end:calc(24px + env(safe-area-inset-bottom))}
+    #next{display:none}.card .nx{display:inline-block}   /* the card covers the bottom: the way on sits in its top line */
+    #cr{inset-block-end:calc(22px + env(safe-area-inset-bottom));inset-inline-end:22px}
+    body.st #cr{opacity:0;pointer-events:none}   /* at a station the card sheet owns the bottom; credits show on the intro */
+    #credits{inset-inline:auto 22px;inset-block-end:calc(58px + env(safe-area-inset-bottom))}
+  }
+  /* wide but not tall (laptops, 720-820 px): a tighter card, so a long one (4 projects) still fits under the top bar */
+  @media (max-height:820px) and (min-aspect-ratio:23/20){
+    .card{inset-block-end:7vh}
+    .card h2{font-size:clamp(40px,4.4vw,60px);margin:10px 0 4px}
+    .card .role{font-size:19px;margin:0 0 12px}
+    .card p{font-size:14px;line-height:1.55;margin:0 0 14px}
+    .card li{padding:6px 10px}
+    .card .built{margin-block-start:14px}
+    .card .built>span{padding:12px 0 4px}
+    .card .built>a,.card .built>div{padding:6px 0}
+  }
+  /* wide but not very wide (tablets on their side, phones held sideways): the station list is dots only, the names would
+     run into the model */
+  @media (max-width:1180px) and (min-aspect-ratio:23/20){
+    #nav{gap:4px}#nav::before{display:none}#nav button{font-size:0;gap:0;padding:6px 2px 6px 14px}
+  }
+  /* short and wide (phones held sideways): a compact card, the text only */
+  @media (max-height:520px) and (min-aspect-ratio:23/20){
+    .brand{inset-block-start:16px;inset-inline-start:22px}
+    .card{inset-block-end:auto;inset-block-start:50%;transform:translateY(calc(-50% + 18px));width:min(360px,42vw);inset-inline-start:5vw}
+    .card.on{transform:translateY(-50%)}
+    .card h2{font-size:34px;margin:8px 0 2px}.card .role{font-size:16px;margin:0 0 8px}
+    .card p{font-size:12.5px;line-height:1.5;margin:0}
+    .card ul,.card .built{display:none}
+    #next{inset-block-end:10px}
+    #intro h1{font-size:64px}#intro p{margin-top:16px}
+    #hint{display:none}
+    #cr{inset-block-end:12px}#credits{inset-block-end:44px;max-height:calc(100vh - 60px)}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="A journey through Ilan's home lab, one device at a time. Scroll to travel, or use the station list."></canvas>
+<div id="track"></div>
+<div class="brand">ilans<span>the lab</span></div>
+<div id="intro"><div class="live"><h1>The lab, <em>up close</em></h1><p>Every device that runs the house, one at a time</p></div></div>
+<nav id="nav" aria-label="Stations"></nav>
+<div id="cards"></div>
+<div id="hint">Scroll<i></i></div>
+<button id="next" type="button"><span></span><i aria-hidden="true"></i></button>
+<button id="cr" type="button" popovertarget="credits">Credits</button>
+<div id="credits" popover>
+  <h3>Credits</h3>
+  <p>Most of the models are my own builds. These come from other people, under CC BY 4.0, adapted (scaled, cleaned up, re-lit):</p>
+  <ul>
+    <li><a href="https://sketchfab.com/3d-models/apple-macbook-pro-16-inch-2021-6a42b31bac064b00a91fbfebec07c852" target="_blank" rel="noopener">Apple MacBook Pro 16 inch 2021</a> by <a href="https://sketchfab.com/jasperchui2007" target="_blank" rel="noopener">jc1245</a><small>The desk set · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small></li>
+    <li><a href="https://sketchfab.com/3d-models/logitech-mx-keys-67901d82781f48349f1f61ce78a6b6e0" target="_blank" rel="noopener">Logitech MX Keys</a> by <a href="https://sketchfab.com/ArkinRS" target="_blank" rel="noopener">ArkinRS</a><small>The desk set · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small></li>
+    <li><a href="https://sketchfab.com/3d-models/logitech-mx-master-3s-revopoint-mini-3d-scan-9a82df69ffee4c6faa28f75e65ba192c" target="_blank" rel="noopener">Logitech MX Master 3S - Revopoint Mini 3D Scan</a> by <a href="https://sketchfab.com/Sircher" target="_blank" rel="noopener">Sircher</a><small>The desk set · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small></li>
+    <li><a href="https://sketchfab.com/3d-models/gigabyte-rtx-4060-gaming-oc-678061e3fa9745af8e32c26437344e47" target="_blank" rel="noopener">Gigabyte RTX 4060 Gaming oc</a> by <a href="https://sketchfab.com/rafiqradzuqn27" target="_blank" rel="noopener">Rafiq Redzuan</a><small>The AI PC · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small></li>
+    <li><a href="https://sketchfab.com/3d-models/flipper-zero-1f246cff5f03472283f4e52fb0c84684" target="_blank" rel="noopener">Flipper Zero</a> by <a href="https://sketchfab.com/zhovner" target="_blank" rel="noopener">Pavel Zhovner</a><small>Flipper Zero · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></small></li>
+    <li>Studio light: <a href="https://polyhaven.com/a/studio_small_09" target="_blank" rel="noopener">Studio Small 09</a> from Poly Haven<small>CC0</small></li>
+    <li>Rendered with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a><small>MIT</small></li>
+  </ul>
+</div>
+<div id="load">Loading</div>
+<script type="module" src="journey.js?v=179"></script>
+</body>
+</html>
