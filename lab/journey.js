@@ -185,8 +185,11 @@ composer.addPass(bloom);
 composer.addPass(new OutputPass());
 // antialiasing (6.12, a viewer noticed the jagged edges): the composer renders into its own targets, so the renderer's
 // antialias flag does nothing. Modes: 'msaa' = 4x MSAA always, 'smaa' = 4x MSAA on the intro + SMAA (a cheap edge pass on
-// the final image) at the stations, 'intro' = the old MSAA-on-the-intro-only
-const AA_MODE = 'smaa';
+// the final image) at the stations, 'intro' = the old MSAA-on-the-intro-only. MSAA it is (Ilan 6.12): SMAA alone left
+// dashed lines between the keyboard keys and steps on the Pi's heatsink fins on a retina screen. It costs 3-5 ms a
+// frame, so a machine that cannot hold ~40 fps with it drops to SMAA for the rest of the visit (AA_FALL in frame())
+const AA_MODE = 'msaa';
+const AA_FALL = { ema: 1 / 60, slow: 0, on: false };
 const smaa = new SMAAPass(innerWidth * DPR, VH() * DPR);
 smaa.enabled = false;
 composer.addPass(smaa);
@@ -991,7 +994,12 @@ const clock = new THREE.Clock();
 let active = -1, macTick = -1, phoneTick = -1, cardMask = 0;
 const bufSize = new THREE.Vector2();
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const raw = clock.getDelta(), dt = Math.min(raw, 0.05), t = clock.elapsedTime;
+  if (AA_MODE === 'msaa' && !AA_FALL.on && !document.hidden && raw < 0.5) {   // a hidden tab or a stall is not "slow"
+    AA_FALL.ema += (raw - AA_FALL.ema) * 0.05;
+    AA_FALL.slow = AA_FALL.ema > 1 / 40 ? AA_FALL.slow + raw : 0;
+    if (AA_FALL.slow > 3) AA_FALL.on = true;                                    // 3 s in a row under ~40 fps
+  }
   p += (pTarget - p) * (REDUCED ? 1 : 1 - Math.exp(-dt * 4.5));
   const pc = Math.max(0, Math.min(p, SEGMENTS - 1e-4)), u = legT(pc);
   mouseS.lerp(mouse, 1 - Math.exp(-dt * 3));
@@ -1020,9 +1028,9 @@ function frame() {
   if (atIntro() !== introLive) { introLive = atIntro(); introBtn.classList.toggle('live', introLive); introBtn.tabIndex = introLive ? 0 : -1; }
   // 4x MSAA only around the intro, where the small turning desk's keys and screen text sparkled without it; off for the
   // stations (fill-bound there). Hysteresis so it does not flip back and forth; each switch reallocates the targets once
-  const wantAA = AA_MODE === 'msaa' || pc < (introAA ? 0.45 : 0.35);
+  const wantAA = (AA_MODE === 'msaa' && !AA_FALL.on) || pc < (introAA ? 0.45 : 0.35);
   if (wantAA !== introAA) { introAA = wantAA; [composer.renderTarget1, composer.renderTarget2].forEach((r) => { r.samples = wantAA ? 4 : 0; r.dispose(); }); }
-  smaa.enabled = AA_MODE === 'smaa' && !introAA;
+  smaa.enabled = (AA_MODE === 'smaa' || AA_FALL.on) && !introAA;
   $('#hint').style.opacity = pc < 0.05 ? 1 : 0;
 
   // products turn slowly on their glossy floor, and toward the pointer when they are the one in front
