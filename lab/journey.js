@@ -10,6 +10,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 RectAreaLightUniformsLib.init();
@@ -182,6 +183,13 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, VH()), 0.35, 0, 
 bloom.compositeMaterial.uniforms.bloomFactors.value = [1.0, 0.55, 0.12, 0.0, 0.0];
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+// antialiasing (6.12, a viewer noticed the jagged edges): the composer renders into its own targets, so the renderer's
+// antialias flag does nothing. Modes: 'msaa' = 4x MSAA always, 'smaa' = 4x MSAA on the intro + SMAA (a cheap edge pass on
+// the final image) at the stations, 'intro' = the old MSAA-on-the-intro-only
+const AA_MODE = 'smaa';
+const smaa = new SMAAPass(innerWidth * DPR, VH() * DPR);
+smaa.enabled = false;
+composer.addPass(smaa);
 
 // ---------------------------------------------------------------- loading
 const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
@@ -1012,8 +1020,9 @@ function frame() {
   if (atIntro() !== introLive) { introLive = atIntro(); introBtn.classList.toggle('live', introLive); introBtn.tabIndex = introLive ? 0 : -1; }
   // 4x MSAA only around the intro, where the small turning desk's keys and screen text sparkled without it; off for the
   // stations (fill-bound there). Hysteresis so it does not flip back and forth; each switch reallocates the targets once
-  const wantAA = pc < (introAA ? 0.45 : 0.35);
+  const wantAA = AA_MODE === 'msaa' || pc < (introAA ? 0.45 : 0.35);
   if (wantAA !== introAA) { introAA = wantAA; [composer.renderTarget1, composer.renderTarget2].forEach((r) => { r.samples = wantAA ? 4 : 0; r.dispose(); }); }
+  smaa.enabled = AA_MODE === 'smaa' && !introAA;
   $('#hint').style.opacity = pc < 0.05 ? 1 : 0;
 
   // products turn slowly on their glossy floor, and toward the pointer when they are the one in front
