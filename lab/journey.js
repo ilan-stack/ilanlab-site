@@ -11,6 +11,7 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 RectAreaLightUniformsLib.init();
@@ -190,6 +191,17 @@ composer.addPass(new OutputPass());
 // frame, so a machine that cannot hold ~40 fps with it drops to SMAA for the rest of the visit (AA_FALL in frame())
 const AA_MODE = 'msaa';
 const AA_FALL = { ema: 1 / 60, slow: 0, on: false };
+// shadow lift (Ilan 6.12): on other people's screens the dark parts of each device sank into the black. A gentle curve on
+// the final image lifts the darks a touch (sRGB 0.05 -> ~0.065) while pure black stays pure black and white stays white,
+// so the background and the fog are unchanged
+const LIFT = 0.92;
+const lift = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, g: { value: LIFT } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D tDiffuse; uniform float g; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(pow(max(c.rgb, 0.0), vec3(g)), c.a); }',
+});
+lift.enabled = LIFT !== 1;
+composer.addPass(lift);
 const smaa = new SMAAPass(innerWidth * DPR, VH() * DPR);
 smaa.enabled = false;
 composer.addPass(smaa);
